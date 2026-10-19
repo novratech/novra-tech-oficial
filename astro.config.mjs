@@ -8,5 +8,7 @@ export default defineConfig({
     inlineStylesheets: 'auto',
   },
   compressHTML: true,
+  // o painel saiu do endereço antigo; quem tinha o link salvo cai no novo
+  redirects: { '/painel-nvr-7kq2x9m4': '/painel' },
   devToolbar: { enabled: false },
 });

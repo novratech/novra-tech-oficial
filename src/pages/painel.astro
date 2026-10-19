@@ -1,0 +1,649 @@
+---
+import Site from '../layouts/Site.astro';
+import Icon from '../components/Icon.astro';
+
+// Painel interno de leads em /painel: sem links no site e com noindex.
+// A proteção é o login, não o endereço: a leitura passa por funções RPC do Supabase
+// (security definer) e a chave anon sozinha não lê nada. Após 5 erros o usuário é
+// bloqueado por tempo crescente (ver supabase/migrations/20260708090000_dashboard_acesso.sql).
+const SUPABASE_URL = (import.meta.env.PUBLIC_SUPABASE_URL || '').replace(/\/+$/, '').replace(/\/rest\/v1$/, '');
+const SUPABASE_ANON_KEY = import.meta.env.PUBLIC_SUPABASE_ANON_KEY || '';
+
+// campos que viram filtro na lista (o id do select é f-<campo>)
+const filtros = [
+  ['desafio', 'Desafio'], ['impacto', 'Impacto'], ['solucoes', 'Soluções'], ['faturamento', 'Faturamento'],
+  ['investimento', 'Investimento'], ['urgencia', 'Urgência'], ['decisao', 'Decisão'],
+];
+---
+<Site title="Painel · NOVRA" socialTitle="Painel · NOVRA" description="Acesso restrito à equipe NOVRA." noindex={true}>
+  <div class="ppage">
+    <main id="main">
+
+      <!-- LOGIN -->
+      <section id="plogin" class="plogin" aria-labelledby="plogin-t">
+        <div class="plogin__box">
+          <img class="plogin__mark" src="/brand/novra-monograma-prata.svg" alt="" width="183" height="227" />
+          <p class="eyebrow">Painel NOVRA</p>
+          <h1 id="plogin-t" class="plogin__t">Bem-vindo de volta. <span class="tone">Entre para ver os leads.</span></h1>
+          <form id="ploginForm" class="plogin__form" autocomplete="on">
+            <div class="pfield">
+              <label for="pemail">Usuário</label>
+              <input id="pemail" type="text" required autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Seu usuário" />
+            </div>
+            <div class="pfield">
+              <label for="psenha">Senha</label>
+              <div class="psenha">
+                <input id="psenha" type="password" required autocomplete="current-password" placeholder="Sua senha" />
+                <button class="psenha__ver" id="pver" type="button" aria-controls="psenha" aria-pressed="false">Mostrar</button>
+              </div>
+            </div>
+            <button class="btn btn-primary btn-lg plogin__btn" type="submit" id="ploginBtn">Entrar</button>
+            <p class="plogin__erro" id="ploginErro" role="alert" hidden></p>
+          </form>
+          <p class="plogin__nota">Acesso restrito à equipe NOVRA.</p>
+        </div>
+        <a href="/" class="plogin__site"><Icon name="chevron-right" size={13} strokeWidth={2} class="flip" /> novratech.com.br</a>
+      </section>
+
+      <!-- PAINEL -->
+      <section id="pdash" class="pdash" aria-labelledby="pdash-t" hidden>
+        <header class="pbar">
+          <div class="pbar__in">
+            <a href="/" class="pbar__brand" aria-label="NOVRA, abrir o site">
+              <img src="/brand/novra-logo-branco.svg" alt="" width="874" height="227" />
+            </a>
+            <span class="pbar__sep" aria-hidden="true"></span>
+            <span class="pbar__nome">Leads</span>
+            <div class="pbar__acoes">
+              <span class="pbar__upd" id="pupdated" aria-live="polite"></span>
+              <button class="btn btn-sm btn-secondary" id="prefresh" type="button">Atualizar</button>
+              <button class="btn btn-sm btn-secondary" id="pcsv" type="button">Exportar CSV</button>
+              <button class="btn btn-sm pbar__sair" id="plogout" type="button">Sair</button>
+            </div>
+          </div>
+        </header>
+
+        <div class="pdash__in">
+          <h1 id="pdash-t" class="phead">Diagnósticos <span class="tone">recebidos pelo site.</span></h1>
+
+          <div class="pkpis">
+            <div class="pkpi"><span class="pkpi__label">Total</span><strong class="pkpi__num" id="kTotal"></strong></div>
+            <div class="pkpi"><span class="pkpi__label">Hoje</span><strong class="pkpi__num" id="kHoje"></strong></div>
+            <div class="pkpi"><span class="pkpi__label">Últimos 7 dias</span><strong class="pkpi__num" id="k7d"></strong></div>
+            <div class="pkpi"><span class="pkpi__label">Último recebido</span><strong class="pkpi__num pkpi__num--sm" id="kUltima"></strong></div>
+          </div>
+
+          <section class="pcard" aria-labelledby="pgraf-t">
+            <div class="pcard__head">
+              <h2 id="pgraf-t" class="pcard__t">Diagnósticos por dia</h2>
+              <span class="pcard__hint">Últimos 14 dias</span>
+            </div>
+            <div class="pchart" id="pchart" role="group" aria-labelledby="pgraf-t"></div>
+            <div class="pchart-dias" id="pchartDias" aria-hidden="true"></div>
+          </section>
+
+          <section class="pcard" aria-labelledby="plista-t">
+            <div class="pcard__head">
+              <h2 id="plista-t" class="pcard__t">Todos os leads</h2>
+              <span class="pcard__hint" id="pcontagem" aria-live="polite"></span>
+            </div>
+
+            <div class="pfiltros" id="pfiltros">
+              <div class="pbusca">
+                <Icon name="search" size={17} strokeWidth={2} />
+                <input type="search" id="pbusca" placeholder="Buscar nome, empresa, e-mail ou WhatsApp" aria-label="Buscar nos leads" />
+              </div>
+              {filtros.map(([campo, nome]) => (
+                <div class="psel">
+                  <select id={`f-${campo}`} data-campo={campo} aria-label={`Filtrar por ${nome.toLowerCase()}`}></select>
+                  <Icon name="chevron-right" size={14} strokeWidth={2} />
+                </div>
+              ))}
+              <button class="plimpar" id="plimpar" type="button">Limpar filtros</button>
+            </div>
+
+            <div class="ptabela-wrap">
+              <table class="ptabela">
+                <thead>
+                  <tr>
+                    <th scope="col">#</th>
+                    <th scope="col"><button type="button" id="pordem" class="pordem">Data <span id="pordemSeta">↓</span></button></th>
+                    <th scope="col">Nome</th>
+                    <th scope="col">Empresa</th>
+                    <th scope="col">E-mail</th>
+                    <th scope="col">WhatsApp</th>
+                    <th scope="col">Faturamento</th>
+                    <th scope="col">Urgência</th>
+                  </tr>
+                </thead>
+                <tbody id="pcorpo"></tbody>
+              </table>
+            </div>
+            <p class="pvazio" id="pvazio" hidden>Nenhum lead encontrado com esses filtros.</p>
+          </section>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <style>
+    /* visual da marca nova: preto, títulos leves, um azul só; sem degradê, sem chip.
+       Os ids e as classes que o script usa continuam os mesmos. */
+    .ppage { min-height: 100svh; background: var(--bg); }
+    .ppage :global([hidden]) { display: none !important; }
+    .flip, .ppage :global(.flip) { transform: rotate(180deg); }
+
+    /* ---------- login ---------- */
+    .plogin { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2.5rem; min-height: 100svh; padding: 3rem var(--gutter) 2rem; }
+    .plogin__box { width: 100%; max-width: 400px; text-align: center; }
+    .plogin__mark { width: auto; height: 52px; margin: 0 auto 1.75rem; }
+    .plogin__t { margin-top: 0.85rem; font-family: var(--font-display); font-weight: 300; font-size: clamp(2rem, 1.6rem + 1.4vw, 2.5rem); line-height: 1.08; letter-spacing: -0.015em; }
+    .plogin__form { display: flex; flex-direction: column; gap: 1.1rem; margin-top: 2.25rem; text-align: left; }
+    .pfield { display: flex; flex-direction: column; gap: 0.45rem; }
+    .pfield label { font-size: 14px; font-weight: 500; color: var(--fg-2); }
+    .pfield input, .pbusca input, .psel select {
+      width: 100%; min-height: 52px; padding: 0.85rem 1rem;
+      border: 0; border-radius: 12px; background: #1c1c1e; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+      color: var(--fg); font: inherit; font-size: 17px; letter-spacing: -0.01em;
+      transition: box-shadow 0.2s var(--ease-ui);
+    }
+    .pfield input::placeholder, .pbusca input::placeholder { color: var(--fg-2); opacity: 1; }
+    .pfield input:focus, .pbusca input:focus, .psel select:focus { outline: 2px solid transparent; outline-offset: 2px; box-shadow: inset 0 0 0 1.5px var(--accent), 0 0 0 4px rgba(42, 100, 246, 0.28); }
+    .psenha { position: relative; }
+    .psenha input { padding-right: 5.5rem; }
+    .psenha__ver { position: absolute; top: 50%; right: 0.5rem; transform: translateY(-50%); min-height: 40px; padding: 0 0.75rem; border-radius: 8px; font-size: 14px; font-weight: 500; color: var(--link-c); }
+    .psenha__ver:hover { background: rgba(255, 255, 255, 0.06); }
+    .plogin__btn { width: 100%; margin-top: 0.4rem; }
+    .plogin__btn:disabled { opacity: 0.6; cursor: default; }
+    .plogin__erro { font-size: 14px; line-height: 1.43; text-align: center; color: #ff6961; }
+    .plogin__nota { margin-top: 1.5rem; font-size: 14px; color: var(--fg-2); }
+    .plogin__site { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 44px; font-size: 14px; color: var(--fg-2); transition: color 0.2s var(--ease-ui); }
+    .plogin__site:hover { color: var(--fg); }
+
+    /* ---------- barra do topo ---------- */
+    .pbar {
+      position: sticky; top: 0; z-index: 50;
+      background: rgba(0, 0, 0, 0.8); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px);
+      box-shadow: inset 0 -1px 0 var(--line);
+    }
+    .pbar__in { display: flex; align-items: center; gap: 0.9rem; max-width: calc(var(--container) + 2 * var(--gutter)); min-height: 56px; margin-inline: auto; padding: 0.5rem var(--gutter); }
+    .pbar__brand { display: inline-flex; align-items: center; min-height: 44px; }
+    .pbar__brand img { width: auto; height: 22px; }
+    .pbar__sep { width: 1px; height: 20px; background: var(--line); }
+    .pbar__nome { font-size: 15px; font-weight: 500; color: var(--fg); }
+    .pbar__acoes { display: flex; align-items: center; gap: 0.5rem; margin-left: auto; }
+    .pbar__upd { margin-right: 0.4rem; font-size: 13px; color: var(--fg-2); font-variant-numeric: tabular-nums; }
+    .pbar__sair { color: var(--fg-2); }
+    .pbar__sair:hover { color: var(--fg); background: rgba(255, 255, 255, 0.06); }
+    .pbar button:disabled { opacity: 0.5; cursor: default; }
+
+    /* ---------- painel ---------- */
+    .pdash__in { display: flex; flex-direction: column; gap: 1rem; max-width: calc(var(--container) + 2 * var(--gutter)); margin-inline: auto; padding: clamp(2rem, 4vw, 3.5rem) var(--gutter) 5rem; }
+    /* ao atualizar, o que já está na tela fica, só mais apagado: sem pulo e sem piscar */
+    .pdash.is-loading .pdash__in > * { opacity: 0.5; transition: opacity 0.2s var(--ease-ui); }
+    .phead { margin-bottom: 1rem; font-family: var(--font-display); font-weight: 300; font-size: clamp(2rem, 1.5rem + 1.8vw, 3rem); line-height: 1.06; letter-spacing: -0.015em; }
+
+    .pkpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
+    .pkpi, .pcard { border-radius: 18px; background: rgba(255, 255, 255, 0.045); box-shadow: inset 0 0 0 1px var(--line); }
+    .pkpi { display: flex; flex-direction: column; justify-content: space-between; gap: 0.75rem; min-height: 128px; padding: 1.25rem 1.4rem; }
+    .pkpi__label { font-size: 14px; font-weight: 500; color: var(--fg-2); }
+    .pkpi__num { font-family: var(--font-display); font-weight: 300; font-size: clamp(2.25rem, 1.8rem + 1.2vw, 3rem); line-height: 1; letter-spacing: -0.02em; color: var(--fg); font-variant-numeric: tabular-nums; }
+    .pkpi__num--sm { font-size: clamp(1.5rem, 1.3rem + 0.6vw, 1.875rem); }
+
+    .pcard { padding: 1.5rem 1.5rem 1.6rem; }
+    .pcard__head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem 1rem; flex-wrap: wrap; margin-bottom: 1.25rem; }
+    .pcard__t { font-size: 19px; font-weight: 600; letter-spacing: -0.012em; }
+    .pcard__hint { font-size: 14px; color: var(--fg-2); font-variant-numeric: tabular-nums; }
+
+    /* gráfico: uma série só, colunas finas que crescem da mesma base */
+    .pchart { display: flex; align-items: flex-end; gap: 2px; height: 168px; padding-top: 22px; box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.2); }
+    .pchart :global(.pbarra) { position: relative; flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; border-radius: 6px; outline-offset: 2px; }
+    .pchart :global(.pbarra .pfill) { width: 100%; max-width: 24px; min-height: 2px; border-radius: 4px 4px 0 0; background: var(--accent); transition: background-color 0.15s var(--ease-ui); }
+    .pchart :global(.pbarra.pzero .pfill) { border-radius: 0; background: rgba(255, 255, 255, 0.2); }
+    .pchart :global(.pbarra:hover .pfill), .pchart :global(.pbarra:focus .pfill) { background: #4d8dff; }
+    .pchart :global(.pbarra .pval) { margin-bottom: 6px; font-size: 13px; font-weight: 500; color: var(--fg); font-variant-numeric: tabular-nums; }
+    .pchart :global(.ptip) {
+      position: absolute; bottom: calc(100% + 6px); left: 50%; z-index: 5; transform: translateX(-50%);
+      display: none; padding: 0.5rem 0.7rem; border-radius: 10px; white-space: nowrap; pointer-events: none;
+      background: #2c2c2e; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12), 0 8px 24px rgba(0, 0, 0, 0.5);
+      font-size: 13px; line-height: 1.35; color: var(--fg-2); text-align: left;
+    }
+    .pchart :global(.ptip strong) { font-size: 15px; font-weight: 600; color: var(--fg); }
+    .pchart :global(.ptip--ini) { left: 0; transform: none; }
+    .pchart :global(.ptip--fim) { left: auto; right: 0; transform: none; }
+    .pchart :global(.pbarra:hover .ptip), .pchart :global(.pbarra:focus .ptip) { display: block; }
+    .pchart-dias { display: flex; gap: 2px; margin-top: 0.6rem; }
+    .pchart-dias :global(span) { flex: 1; font-size: 12px; text-align: center; color: var(--fg-2); font-variant-numeric: tabular-nums; }
+
+    /* filtros: uma linha acima da lista que eles filtram */
+    .pfiltros { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin-bottom: 1.25rem; }
+    .pbusca { position: relative; flex: 1 1 280px; }
+    .pbusca :global(svg) { position: absolute; top: 50%; left: 0.9rem; transform: translateY(-50%); color: var(--fg-2); pointer-events: none; }
+    .pbusca input { min-height: 44px; padding: 0.6rem 0.9rem 0.6rem 2.6rem; font-size: 15px; }
+    .psel { position: relative; flex: 0 1 auto; }
+    .psel select { min-height: 44px; max-width: 200px; padding: 0.6rem 2.2rem 0.6rem 0.9rem; font-size: 15px; text-overflow: ellipsis; appearance: none; cursor: pointer; }
+    .psel select option { background: #1c1c1e; color: var(--fg); }
+    .psel :global(svg) { position: absolute; top: 50%; right: 0.8rem; transform: translateY(-50%) rotate(90deg); color: var(--fg-2); pointer-events: none; }
+    .plimpar { min-height: 44px; padding: 0 0.5rem; font-size: 15px; color: var(--link-c); }
+    .plimpar:hover { text-decoration: underline; text-underline-offset: 0.2em; }
+
+    /* lista */
+    .ptabela-wrap { overflow-x: auto; margin-inline: -0.5rem; }
+    .ptabela { width: 100%; border-collapse: collapse; font-size: 15px; }
+    .ptabela th { padding: 0.7rem 0.75rem; box-shadow: inset 0 -1px 0 var(--line); font-size: 13px; font-weight: 500; text-align: left; color: var(--fg-2); white-space: nowrap; }
+    .pordem { font: inherit; color: inherit; }
+    .pordem:hover { color: var(--fg); }
+    .ptabela :global(td) { padding: 0.85rem 0.75rem; box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.08); vertical-align: top; color: var(--fg-body); }
+    .ptabela :global(tr.plinha) { cursor: pointer; transition: background-color 0.15s var(--ease-ui); }
+    .ptabela :global(tr.plinha:hover) { background: rgba(255, 255, 255, 0.04); }
+    .ptabela :global(tr.plinha.is-open) { background: rgba(42, 100, 246, 0.12); }
+    .ptabela :global(td.pnum) { font-size: 13px; color: var(--fg-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .ptabela :global(td.pnome) { color: var(--fg); font-weight: 500; }
+    .ptabela :global(.plinha__btn) { font: inherit; color: inherit; text-align: left; }
+    .ptabela :global(.pvaz) { color: #6e6e73; }
+    .ptabela :global(tr.pdet td) { padding: 1.4rem 1.25rem 1.25rem; background: rgba(255, 255, 255, 0.03); }
+    .ptabela :global(.pdet-grid) { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.1rem 1.75rem; }
+    .ptabela :global(.pdet-item b) { display: block; margin-bottom: 0.25rem; font-size: 13px; font-weight: 500; color: var(--fg-2); }
+    .ptabela :global(.pdet-item span) { font-size: 15px; line-height: 1.45; color: var(--fg); white-space: pre-line; }
+    .ptabela :global(.pdet-acoes) { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin-top: 1.4rem; padding-top: 1.1rem; box-shadow: inset 0 1px 0 var(--line); }
+    .ptabela :global(.pacao--del) { margin-left: auto; min-height: 32px; padding: 0 0.5rem; border-radius: 8px; font-size: 14px; color: #ff6961; }
+    .ptabela :global(.pacao--del:hover) { background: rgba(255, 105, 97, 0.12); }
+    .ptabela :global(.pacao--del:disabled) { opacity: 0.5; cursor: default; }
+    .pvazio { padding: 2rem 0 0.75rem; font-size: 15px; text-align: center; color: var(--fg-2); }
+
+    @media (max-width: 1068px) {
+      .pkpis { grid-template-columns: repeat(2, 1fr); }
+      .pbar__upd { display: none; }
+    }
+    @media (max-width: 734px) {
+      .pbar__sep, .pbar__nome { display: none; }
+      .pbar__acoes { gap: 0.35rem; }
+      .pbar__acoes .btn { padding: 0 0.7rem; }
+      .pkpi { min-height: 108px; padding: 1rem 1.1rem; }
+      .pcard { padding: 1.25rem 1rem 1.35rem; }
+      .pchart :global(.pbarra .pfill) { max-width: 16px; }
+      .pchart-dias :global(span) { font-size: 11px; }
+      .psel { flex: 1 1 calc(50% - 0.3rem); }
+      .psel select { max-width: none; }
+      /* no celular, cada lead vira um cartão: nome e data em cima, empresa e contato embaixo */
+      .ptabela-wrap { overflow: visible; margin: 0; }
+      .ptabela thead { display: none; }
+      .ptabela, .ptabela tbody { display: block; }
+      .ptabela :global(tr.plinha) { display: grid; grid-template-columns: 1fr auto; gap: 0.2rem 0.75rem; padding: 0.95rem 0.25rem; box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.08); }
+      .ptabela :global(tr.plinha td) { padding: 0; box-shadow: none; }
+      .ptabela :global(td.pc-num), .ptabela :global(td.pc-mail), .ptabela :global(td.pc-fat) { display: none; }
+      .ptabela :global(td.pc-nome) { grid-column: 1; grid-row: 1; }
+      .ptabela :global(td.pc-data) { grid-column: 2; grid-row: 1; text-align: right; }
+      .ptabela :global(td.pc-emp) { grid-column: 1 / -1; grid-row: 2; font-size: 14px; }
+      .ptabela :global(td.pc-wa) { grid-column: 1; grid-row: 3; font-size: 14px; }
+      .ptabela :global(td.pc-urg) { grid-column: 2; grid-row: 3; font-size: 13px; text-align: right; }
+      .ptabela :global(tr.pdet:not([hidden])), .ptabela :global(tr.pdet td) { display: block; }
+      .ptabela :global(tr.pdet td) { padding: 1.1rem 1rem; }
+      .ptabela :global(.pdet-grid) { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 420px) {
+      .pbar__brand img { height: 18px; }
+      .pkpis { gap: 0.6rem; }
+    }
+    @media (forced-colors: active) {
+      .pchart :global(.pbarra .pfill) { background: CanvasText; }
+      .pkpi, .pcard { border: 1px solid CanvasText; }
+    }
+  </style>
+
+  <script is:inline define:vars={{ SUPABASE_URL, SUPABASE_ANON_KEY }}>
+    (() => {
+      const $ = (id) => document.getElementById(id);
+      const AUTH_KEY = 'nvr_painel_auth';
+      const TZ = 'America/Sao_Paulo';
+      let leads = [];        // todos, ordem desc do banco
+      let ordemAsc = false;  // false = mais recentes primeiro
+      const abertos = new Set();  // ids das linhas expandidas (preserva estado no re-render)
+
+      const esc = (v) => String(v == null ? '' : v)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      // campo vazio na lista e nos detalhes
+      const ou = (v, vazio) => (v ? esc(v) : `<span class="pvaz">${vazio}</span>`);
+
+      // token de sessão (nunca a senha) fica no sessionStorage
+      const getToken = () => { try { return JSON.parse(sessionStorage.getItem(AUTH_KEY))?.t || null; } catch (e) { return null; } };
+      const setToken = (t) => sessionStorage.setItem(AUTH_KEY, JSON.stringify({ t }));
+      const clearAuth = () => sessionStorage.removeItem(AUTH_KEY);
+      const isAuthErr = (s) => s === 400 || s === 401 || s === 403;
+
+      const rpc = (fn, body) => fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
+        method: 'POST',
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify(body),
+      });
+
+      // login: devolve o token (string) ou null (credenciais inválidas ou bloqueado)
+      async function login(email, senha) {
+        const res = await rpc('dashboard_login', { p_email: email, p_senha: senha });
+        if (!res.ok) { const e = new Error('login'); e.status = res.status; throw e; }
+        return res.json(); // string do token ou null
+      }
+
+      // normaliza quebras de linha (\r\n e \r viram \n) para filtros e busca coerentes
+      const normNl = (s) => (typeof s === 'string' ? s.replace(/\r\n?/g, '\n') : s);
+      async function fetchLeads(token) {
+        const res = await rpc('dashboard_leads', { p_token: token });
+        if (!res.ok) { const e = new Error('leads'); e.status = res.status; throw e; }
+        const dados = await res.json();
+        return (Array.isArray(dados) ? dados : []).map((l) => {
+          for (const k in l) l[k] = Array.isArray(l[k]) ? l[k].map(normNl) : normNl(l[k]);
+          return l;
+        });
+      }
+
+      // ---------- login ----------
+      // "presente" para quem tenta chutar usuário de admin
+      const TROLL_URL = 'https://www.reddit.com/media?url=https%3A%2F%2Fpreview.redd.it%2Fbig-monke-flips-you-off-what-u-do-v0-861gk9gqka0c1.png%3Fauto%3Dwebp%26s%3D4ffd6a12783c45e1a56bb7c19a57ead83aaa4f33';
+
+      // mostrar ou esconder a senha
+      $('pver').addEventListener('click', () => {
+        const campo = $('psenha'), ver = campo.type === 'password';
+        campo.type = ver ? 'text' : 'password';
+        $('pver').textContent = ver ? 'Ocultar' : 'Mostrar';
+        $('pver').setAttribute('aria-pressed', String(ver));
+        campo.focus();
+      });
+
+      $('ploginForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const usuario = $('pemail').value.trim().toLowerCase();
+        if (usuario === 'admin' || usuario === 'adm') {
+          window.location.href = TROLL_URL;
+          return;
+        }
+        const btn = $('ploginBtn'), erro = $('ploginErro');
+        erro.hidden = true;
+        btn.disabled = true; btn.textContent = 'Entrando…';
+        try {
+          const token = await login($('pemail').value.trim(), $('psenha').value);
+          if (!token) {
+            erro.textContent = 'Usuário ou senha incorretos. Depois de várias tentativas, o acesso fica bloqueado por alguns minutos.';
+            erro.hidden = false;
+            return;
+          }
+          setToken(token);
+          leads = await fetchLeads(token);
+          entrar();
+        } catch (err) {
+          erro.textContent = 'Não foi possível conectar. Tente de novo.';
+          erro.hidden = false;
+        } finally {
+          btn.disabled = false; btn.textContent = 'Entrar';
+        }
+      });
+
+      function entrar() {
+        $('plogin').hidden = true;
+        $('pdash').hidden = false;
+        $('psenha').type = 'password'; $('pver').textContent = 'Mostrar'; $('pver').setAttribute('aria-pressed', 'false');
+        renderTudo();
+        window.scrollTo(0, 0);
+      }
+
+      $('plogout').addEventListener('click', () => {
+        clearAuth();
+        leads = [];
+        abertos.clear();
+        renderTudo();               // apaga do DOM os dados pessoais já mostrados
+        $('pbusca').value = '';
+        $('pdash').hidden = true;
+        $('plogin').hidden = false;
+        $('psenha').value = '';
+        $('pemail').focus();
+      });
+
+      $('prefresh').addEventListener('click', async () => {
+        const token = getToken();
+        if (!token) return;
+        $('prefresh').disabled = true;
+        $('pdash').classList.add('is-loading');
+        try { leads = await fetchLeads(token); renderTudo(); }
+        catch (e) {
+          if (isAuthErr(e.status)) { clearAuth(); location.reload(); }
+          else { $('pupdated').textContent = 'Não deu para atualizar. Tente de novo.'; }
+        }
+        finally { $('prefresh').disabled = false; $('pdash').classList.remove('is-loading'); }
+      });
+
+      // sessão existente: entra direto
+      (async () => {
+        const token = getToken();
+        if (!token) return;
+        try { leads = await fetchLeads(token); entrar(); }
+        catch (e) { if (isAuthErr(e.status)) clearAuth(); }
+      })();
+
+      // ---------- datas ----------
+      const diaKey = (iso) => new Date(iso).toLocaleDateString('pt-BR', { timeZone: TZ }); // dd/mm/aaaa
+      const fmtDataHora = (iso) => new Date(iso).toLocaleString('pt-BR', { timeZone: TZ, day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
+      const relativo = (iso) => {
+        const s = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
+        if (s < 60) return 'agora mesmo';
+        if (s < 3600) return `há ${Math.floor(s / 60)} min`;
+        if (s < 86400) return `há ${Math.floor(s / 3600)} h`;
+        const d = Math.floor(s / 86400);
+        return `há ${d} ${d === 1 ? 'dia' : 'dias'}`;
+      };
+
+      // ---------- números + gráfico ----------
+      function renderKpis() {
+        const hoje = diaKey(new Date().toISOString());
+        // últimos 7 dias-calendário (SP), coerente com "Hoje" e com o gráfico
+        const dias7 = new Set(Array.from({ length: 7 }, (_, i) => diaKey(new Date(Date.now() - i * 86400000).toISOString())));
+        $('kTotal').textContent = leads.length;
+        $('kHoje').textContent = leads.filter((l) => diaKey(l.created_at) === hoje).length;
+        $('k7d').textContent = leads.filter((l) => dias7.has(diaKey(l.created_at))).length;
+        $('kUltima').textContent = leads.length ? relativo(leads[0].created_at) : 'Nenhum ainda';
+        $('pupdated').textContent = `Atualizado às ${new Date().toLocaleTimeString('pt-BR', { timeZone: TZ, hour: '2-digit', minute: '2-digit' })}`;
+      }
+
+      function renderChart() {
+        const dias = [];
+        for (let i = 13; i >= 0; i--) {
+          const d = new Date(Date.now() - i * 86400000);
+          dias.push({
+            key: diaKey(d.toISOString()),
+            label: d.toLocaleDateString('pt-BR', { timeZone: TZ, day: '2-digit', month: '2-digit' }),
+            semana: d.toLocaleDateString('pt-BR', { timeZone: TZ, weekday: 'short' }).replace('.', ''),
+            hoje: i === 0,
+            n: 0,
+          });
+        }
+        const porDia = {};
+        leads.forEach((l) => { const k = diaKey(l.created_at); porDia[k] = (porDia[k] || 0) + 1; });
+        dias.forEach((d) => { d.n = porDia[d.key] || 0; });
+        const max = Math.max(1, ...dias.map((d) => d.n));
+        const qtd = (n) => `${n} ${n === 1 ? 'diagnóstico' : 'diagnósticos'}`;
+
+        // cada coluna mostra o valor ao passar o mouse e também ao receber foco pelo teclado
+        $('pchart').innerHTML = dias.map((d, i) => {
+          const quando = d.hoje ? `hoje, ${d.label}` : `${d.semana}, ${d.label}`;
+          const lado = i < 2 ? ' ptip--ini' : i > 11 ? ' ptip--fim' : '';
+          return `
+          <div class="pbarra${d.n === 0 ? ' pzero' : ''}" tabindex="0" role="img" aria-label="${esc(quando)}: ${qtd(d.n)}">
+            ${d.n === max && d.n > 0 ? `<span class="pval" aria-hidden="true">${d.n}</span>` : ''}
+            <div class="pfill" style="height:${d.n === 0 ? 2 : Math.max(6, Math.round((d.n / max) * 124))}px"></div>
+            <span class="ptip${lado}" aria-hidden="true"><strong>${d.n}</strong> ${d.n === 1 ? 'diagnóstico' : 'diagnósticos'}<br>${esc(quando)}</span>
+          </div>`;
+        }).join('');
+
+        // rótulo em dia sim, dia não, de trás para a frente, para que hoje sempre apareça
+        $('pchartDias').innerHTML = dias.map((d, i) => `<span>${i % 2 === 1 ? (d.hoje ? 'Hoje' : esc(d.label)) : ''}</span>`).join('');
+      }
+
+      // ---------- filtros ----------
+      const CAMPOS_FILTRO = ['desafio', 'impacto', 'solucoes', 'faturamento', 'investimento', 'urgencia', 'decisao'];
+      const NOMES = { desafio: 'Desafio', impacto: 'Impacto', solucoes: 'Soluções', faturamento: 'Faturamento', investimento: 'Investimento', urgencia: 'Urgência', decisao: 'Decisão' };
+
+      function montarFiltros() {
+        CAMPOS_FILTRO.forEach((campo) => {
+          const sel = $(`f-${campo}`);
+          const atual = sel.value;
+          const valores = new Set();
+          leads.forEach((l) => {
+            const v = l[campo];
+            if (Array.isArray(v)) v.forEach((x) => x && valores.add(x));
+            else if (v) valores.add(v);
+          });
+          sel.innerHTML = `<option value="">${esc(NOMES[campo])}: todos</option>` +
+            [...valores].sort((a, b) => a.localeCompare(b, 'pt-BR')).map((v) => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
+          if ([...sel.options].some((o) => o.value === atual)) sel.value = atual;
+        });
+      }
+
+      function filtrar() {
+        const busca = $('pbusca').value.trim().toLowerCase();
+        return leads.filter((l) => {
+          for (const campo of CAMPOS_FILTRO) {
+            const f = $(`f-${campo}`).value;
+            if (!f) continue;
+            const v = l[campo];
+            if (Array.isArray(v) ? !v.includes(f) : v !== f) return false;
+          }
+          if (busca) {
+            const alvo = [l.nome, l.empresa, l.email, l.whatsapp, l.cargo, l.segmento, l.desafio, l.impacto, l.urgencia, l.decisao, ...(l.solucoes || [])]
+              .filter(Boolean).join(' ').toLowerCase();
+            if (!alvo.includes(busca)) return false;
+          }
+          return true;
+        });
+      }
+
+      // ---------- lista ----------
+      function renderTabela() {
+        const lista = filtrar();
+        if (!ordemAsc) lista.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+        else lista.sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+
+        $('pcontagem').textContent = lista.length === leads.length
+          ? `${leads.length} ${leads.length === 1 ? 'lead' : 'leads'}`
+          : `${lista.length} de ${leads.length} leads`;
+        $('pvazio').textContent = leads.length ? 'Nenhum lead encontrado com esses filtros.' : 'Ainda não chegou nenhum diagnóstico.';
+        $('pvazio').hidden = lista.length > 0;
+        $('pordemSeta').textContent = ordemAsc ? '↑' : '↓';
+        $('pordem').setAttribute('aria-label', ordemAsc ? 'Data, mais antigos primeiro. Clique para inverter.' : 'Data, mais recentes primeiro. Clique para inverter.');
+
+        // nº de ordem de chegada (1 = o primeiro que chegou) via Map, para não fazer indexOf O(n²)
+        const total = leads.length;
+        const pos = new Map(leads.map((l, i) => [l.id, total - i]));
+
+        $('pcorpo').innerHTML = lista.map((l) => {
+          const open = abertos.has(l.id);
+          const det = `pdet-${esc(l.id)}`;
+          return `
+          <tr class="plinha${open ? ' is-open' : ''}" data-id="${esc(l.id)}">
+            <td class="pnum pc-num">${pos.get(l.id) ?? ''}</td>
+            <td class="pnum pc-data">${esc(fmtDataHora(l.created_at))}</td>
+            <td class="pnome pc-nome"><button type="button" class="plinha__btn" aria-expanded="${open}" aria-controls="${det}">${ou(l.nome, 'Sem nome')}</button></td>
+            <td class="pc-emp">${ou(l.empresa, 'Sem empresa')}</td>
+            <td class="pc-mail">${ou(l.email, 'Sem e-mail')}</td>
+            <td class="pc-wa">${ou(l.whatsapp, 'Sem WhatsApp')}</td>
+            <td class="pc-fat">${ou(l.faturamento, 'Não informado')}</td>
+            <td class="pc-urg">${ou(l.urgencia, 'Não informado')}</td>
+          </tr>
+          <tr class="pdet" id="${det}"${open ? '' : ' hidden'}><td colspan="8">
+            <div class="pdet-grid">
+              <div class="pdet-item"><b>Desafio</b><span>${ou(l.desafio, 'Não informado')}</span></div>
+              <div class="pdet-item"><b>Impacto</b><span>${ou(l.impacto, 'Não informado')}</span></div>
+              <div class="pdet-item"><b>Onde perde tempo</b><span>${ou((l.perde_tempo || l.solucoes || []).join(', '), 'Não informado')}</span></div>
+              <div class="pdet-item"><b>Já tentou</b><span>${ou(l.ja_tentou, 'Não informado')}</span></div>
+              <div class="pdet-item"><b>Se nada mudar</b><span>${ou(l.custo_inacao, 'Não informado')}</span></div>
+              <div class="pdet-item"><b>Sistemas hoje</b><span>${ou(l.sistemas, 'Não informado')}</span></div>
+              <div class="pdet-item"><b>Time de operação</b><span>${ou(l.time_operacao, 'Não informado')}</span></div>
+              <div class="pdet-item"><b>Investimento</b><span>${ou(l.investimento, 'Não informado')}</span></div>
+              <div class="pdet-item"><b>Decisão</b><span>${ou(l.decisao, 'Não informado')}</span></div>
+              <div class="pdet-item"><b>Cargo</b><span>${ou(l.cargo, 'Não informado')}</span></div>
+              <div class="pdet-item"><b>Segmento</b><span>${ou(l.segmento, 'Não informado')}</span></div>
+              <div class="pdet-item"><b>Funcionários</b><span>${ou(l.funcionarios, 'Não informado')}</span></div>
+              <div class="pdet-item"><b>Origem</b><span>${ou(l.origem, 'Não informado')}</span></div>
+            </div>
+            <div class="pdet-acoes">
+              <a class="pacao btn btn-sm btn-primary" href="https://wa.me/${esc((l.whatsapp || '').replace(/\D/g, ''))}" target="_blank" rel="noopener">Chamar no WhatsApp</a>
+              <a class="pacao btn btn-sm btn-secondary" href="mailto:${esc(l.email)}">Enviar e-mail</a>
+              <button class="pacao pacao--del" data-del="${esc(l.id)}" type="button">Excluir lead</button>
+            </div>
+          </td></tr>`;
+        }).join('');
+      }
+
+      // excluir lead (a função no Supabase confere o token; a chave anon não tem DELETE na tabela)
+      async function excluirLead(id, btn) {
+        const alvo = leads.find((l) => l.id === id);
+        const quem = alvo ? `${alvo.nome} (${alvo.empresa})` : 'este lead';
+        if (!confirm(`Excluir ${quem}?\n\nA exclusão é permanente e não dá para desfazer.`)) return;
+        const token = getToken();
+        if (!token) return;
+        btn.disabled = true; btn.textContent = 'Excluindo…';
+        try {
+          const res = await rpc('dashboard_excluir_lead', { p_token: token, p_id: id });
+          if (!res.ok) throw new Error(`Supabase respondeu ${res.status}`);
+          leads = leads.filter((l) => l.id !== id);
+          abertos.delete(id);
+          renderTudo();
+        } catch (err) {
+          btn.disabled = false; btn.textContent = 'Excluir lead';
+          alert('Não foi possível excluir agora. Tente de novo.');
+        }
+      }
+
+      // exportar CSV do que está filtrado na tela
+      $('pcsv').addEventListener('click', () => {
+        const lista = filtrar();
+        if (!lista.length) { alert('Nada para exportar com os filtros atuais.'); return; }
+        const cols = ['created_at','nome','empresa','cargo','email','whatsapp','segmento','funcionarios',
+                      'faturamento','investimento','urgencia','decisao','desafio','impacto','perde_tempo',
+                      'ja_tentou','custo_inacao','sistemas','time_operacao','origem'];
+        const cel = (v) => {
+          const t = Array.isArray(v) ? v.join(' | ') : (v ?? '');
+          return `"${String(t).replace(/"/g, '""')}"`;   // aspas duplicadas: padrão CSV
+        };
+        const linhas = [cols.join(';'), ...lista.map((l) => cols.map((c) => cel(l[c])).join(';'))];
+        // BOM para o Excel abrir a acentuação certa
+        const blob = new Blob(['﻿' + linhas.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `novra-leads-${new Date().toISOString().slice(0, 10)}.csv`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      });
+
+      // um listener só, delegado: sobrevive aos re-renders e preserva o estado
+      $('pcorpo').addEventListener('click', (e) => {
+        const del = e.target.closest('[data-del]');
+        if (del) { e.stopPropagation(); excluirLead(del.dataset.del, del); return; }
+        if (e.target.closest('.pacao')) return;   // links de ação não abrem nem fecham a linha
+        const tr = e.target.closest('tr.plinha');
+        if (!tr) return;
+        const det = tr.nextElementSibling;
+        const abre = det.hidden;
+        det.hidden = !abre;
+        tr.classList.toggle('is-open', abre);
+        tr.querySelector('.plinha__btn')?.setAttribute('aria-expanded', String(abre));
+        if (abre) abertos.add(tr.dataset.id); else abertos.delete(tr.dataset.id);
+      });
+
+      function renderTudo() { renderKpis(); renderChart(); montarFiltros(); renderTabela(); }
+
+      let tBusca;
+      $('pbusca').addEventListener('input', () => { clearTimeout(tBusca); tBusca = setTimeout(renderTabela, 150); });
+      CAMPOS_FILTRO.forEach((c) => $(`f-${c}`).addEventListener('change', renderTabela));
+      $('plimpar').addEventListener('click', () => {
+        $('pbusca').value = '';
+        CAMPOS_FILTRO.forEach((c) => { $(`f-${c}`).value = ''; });
+        renderTabela();
+      });
+      $('pordem').addEventListener('click', () => { ordemAsc = !ordemAsc; renderTabela(); });
+    })();
+  </script>
+</Site>
