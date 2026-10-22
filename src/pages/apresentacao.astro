@@ -1,0 +1,619 @@
+---
+import Site from '../layouts/Site.astro';
+import Icon from '../components/Icon.astro';
+import Clientes from '../components/home/Clientes.astro';
+import Processo from '../components/home/Processo.astro';
+import SceneIA from '../components/home/scenes/SceneIA.astro';
+import SceneSoftware from '../components/home/scenes/SceneSoftware.astro';
+import SceneAutomacoes from '../components/home/scenes/SceneAutomacoes.astro';
+import SceneDados from '../components/home/scenes/SceneDados.astro';
+import '../styles/scenes.css';
+
+// Apresentação da NOVRA para reuniões: cada bloco ocupa uma tela, e as setas do teclado
+// passam de uma para a outra (F liga a tela cheia). Link privado, para abrir na reunião e mandar depois.
+// Regras dos textos: nada de número inventado, escopo dito como foi e, quando o cliente
+// não autorizou o nome, o case aparece pelo segmento.
+
+const WHATSAPP = 'https://wa.me/5511998002960?text=' + encodeURIComponent('Olá! Vi a apresentação da NOVRA e quero conversar sobre um projeto.');
+const TOTAL = 14; // telas com data-slide; o script confere e corrige
+
+// vídeo do N, o mesmo do topo da home (recorte quadrado no celular e no tablet em pé)
+const SQUARE = '(max-width: 700px), (max-width: 1068px) and (orientation: portrait)';
+const WIDE = '(min-width: 1069px), (min-width: 701px) and (orientation: landscape)';
+const videos = [
+  { src: '/hero/n-1440.av1.mp4', type: 'video/mp4; codecs="av01.0.12M.10"', media: WIDE },
+  { src: '/hero/n-1440.hevc.mp4', type: 'video/mp4; codecs="hvc1"', media: WIDE },
+  { src: '/hero/n-1080.h264.mp4', type: 'video/mp4', media: WIDE },
+  { src: '/hero/n-m.av1.mp4', type: 'video/mp4; codecs="av01.0.08M.10"', media: SQUARE },
+  { src: '/hero/n-m.hevc.mp4', type: 'video/mp4; codecs="hvc1"', media: SQUARE },
+  { src: '/hero/n-m.h264.mp4', type: 'video/mp4', media: SQUARE },
+];
+
+// as dores são as mesmas da home (Manifesto.astro)
+const dores = [
+  'Responder cliente no WhatsApp até tarde.',
+  'Lançar pedido na mão.',
+  'Conferir planilha por planilha.',
+  'Montar relatório para saber como foi o mês.',
+];
+
+// os quatro serviços com as cenas da home (dados fictícios); "Na prática" cita projetos reais
+const DEMO = 'Demonstração com dados fictícios.';
+const servicos = [
+  {
+    label: 'Inteligência artificial',
+    title: 'IA que conhece a sua empresa.',
+    text: 'Assistentes que atendem os seus clientes a qualquer hora, com as informações do seu negócio, e chamam alguém da equipe quando faz sentido.',
+    real: 'agentes feitos para Seu Elias, Renato Cariani e Kaká Diniz.',
+    caption: 'A IA atende uma cliente às 23:47, olha a agenda e o cadastro e já reserva o horário.',
+    alt: 'Animação de um atendimento: uma cliente pergunta às 23:47 se há horário amanhã. A IA consulta a agenda e o cadastro da empresa, oferece 9h ou 10h30 e reserva o horário escolhido. Depois, outras conversas chegam a qualquer hora e uma delas é passada para alguém da equipe. Dados fictícios.',
+    scene: SceneIA,
+  },
+  {
+    label: 'Desenvolvimento de software',
+    title: 'Software feito sob medida.',
+    text: 'Criamos sistemas do zero ou modernizamos o que a sua empresa já usa, do jeito que ela trabalha.',
+    real: 'um sistema financeiro com emissão de notas e um call center que liga pelo navegador.',
+    caption: 'O sistema desenhado do jeito da sua empresa, que ganha módulos novos quando ela precisa.',
+    alt: 'Animação de um sistema sendo construído: uma linha de luz desenha a planta com vendas, financeiro, estoque e ligações, e uma faixa de luz a transforma em sistema pronto. Depois os pedidos entram, um pagamento cai, uma ligação acontece pelo navegador e um módulo novo, Comissões, se encaixa no menu. Dados fictícios.',
+    scene: SceneSoftware,
+  },
+  {
+    label: 'Automações',
+    title: 'O repetitivo, feito pelo sistema.',
+    text: 'Tarefas que alguém faz na mão todo dia passam a ser feitas pelo sistema, com menos erro e menos retrabalho.',
+    real: 'um editor de vídeo automático para as redes e um radar que acompanha os concorrentes.',
+    caption: 'O que era feito na mão passa a ser feito pelo sistema: pedidos, vídeos e o acompanhamento dos concorrentes.',
+    alt: 'Animação de uma automação: um caminho cinza chamado Feito na mão, com uma tarefa lenta, é ultrapassado por uma luz que acende cada etapa: chegou um pedido, gerar a cobrança, emitir a nota, avisar o cliente e atualizar o estoque, até Pronto. A etiqueta vira Feito pelo sistema e as tarefas passam a correr sozinhas enquanto o contador de tarefas feitas hoje sobe. As abas mostram também vídeos e concorrentes. Dados fictícios.',
+    scene: SceneAutomacoes,
+  },
+  {
+    label: 'Dados e painéis',
+    title: 'Seus números, em tempo real.',
+    text: 'Painéis que reúnem as informações da empresa num só lugar, para decidir melhor. E uma IA para quem prefere perguntar.',
+    real: 'um painel que substituiu uma planilha de mais de 34 mil linhas.',
+    caption: 'A planilha vira um painel ao vivo, e dá para perguntar como está a meta.',
+    alt: 'Animação de um painel de dados: uma planilha chamada vendas_final_v7.xlsx corre na tela, uma faixa de luz lê as linhas e elas sobem como pontos de luz até montar um painel com pedidos de hoje, meta do mês e o gráfico de vendas. Depois alguém pergunta ao painel como está a meta e a IA responde que 87% já foram batidos, faltando 8 dias. Dados fictícios.',
+    scene: SceneDados,
+  },
+];
+
+// cases contados pelo que foi construído; sem resultado que não foi medido
+const cases = [
+  {
+    id: 'case-elias',
+    eyebrow: 'Case · Seu Elias',
+    t: 'Vendas e cobrança no WhatsApp,',
+    tone: 'sem ninguém ficar sem resposta.',
+    desafio: 'Todo cliente que chamava no WhatsApp precisava de alguém para responder. A cobrança era feita na correria, e a ferramenta antiga mandava mensagem repetida ou errada.',
+    feito: [
+      ['Atendente de vendas', 'Tira as dúvidas, apresenta a oferta e manda o link de pagamento.'],
+      ['Atendente de cobrança', 'Muda o tom conforme o atraso e confere no sistema de pagamento antes de cobrar. Quem já pagou não é cobrado.'],
+      ['Pós-venda', 'Acompanha quem comprou e chama alguém da equipe quando o caso pede uma pessoa.'],
+      ['Painel de gestão', 'Alunos, parcelas, agenda e marketing num lugar só.'],
+    ],
+    nota: 'Agentes de IA no WhatsApp, ligados ao sistema de pagamento da empresa.',
+  },
+  {
+    id: 'case-saude',
+    eyebrow: 'Case · Healthtech de medicina integrativa',
+    t: 'Consultas com IA',
+    tone: 'para médicos de medicina integrativa.',
+    desafio: 'Em cada consulta, o médico precisava ouvir, anotar e depois organizar tudo. O registro tomava o tempo que deveria ser do paciente.',
+    feito: [
+      ['Copiloto da consulta', 'A IA ouve a consulta, transcreve ao vivo, sugere perguntas que ficaram de fora e entrega o resumo pronto.'],
+      ['Consultório no sistema', 'Consultas online e presenciais, agenda, anamnese e prontuário no mesmo lugar.'],
+      ['App do paciente', 'O plano que o médico prescreveu: alimentação, suplementos, exercícios e metas. O médico decide o que o paciente vê.'],
+      ['Aulas e comunidade', 'Aulas ao vivo e uma comunidade dentro da plataforma.'],
+    ],
+    nota: 'Construído junto com o time do cliente, dentro de uma mensalidade de IA e dados.',
+  },
+  {
+    id: 'case-venture',
+    eyebrow: 'Case · Venture builder',
+    t: 'O time de IA e dados',
+    tone: 'de uma empresa que cria empresas.',
+    desafio: 'Uma venture builder cria e acelera vários negócios ao mesmo tempo. Todos precisavam de tecnologia, sem montar um time interno para cada um.',
+    feito: [
+      ['Painel executivo', 'Os números de todas as áreas numa tela só: financeiro, vendas, clientes, marketing e equipe.'],
+      ['Radar de concorrentes', 'Acompanha os concorrentes todo dia e avisa o que mudou.'],
+      ['Sistema financeiro', 'Produtos, emissão de notas fiscais e contas no mesmo sistema.'],
+      ['Score de influenciadores', 'Uma nota de 0 a 100 para escolher com quem a marca faz parceria.'],
+    ],
+    nota: 'Por mensalidade: a NOVRA encontra o que dá para automatizar, constrói e acompanha.',
+  },
+];
+
+const tts = {
+  feito: [
+    ['15 especialistas de IA', 'Escrevem roteiros e fichas de produto para cada nicho.'],
+    ['Gerador de criativos', 'A criadora grava 10 vídeos curtos e recebe até 25 combinações prontas para postar.'],
+    ['Aulas, rotina e ranking', 'Trilha de aulas, hábito diário e prova de nivelamento.'],
+    ['Assinatura recorrente', 'Plano mensal ou trimestral e um programa de embaixadoras que divide a receita.'],
+  ],
+  // números publicados pelo próprio app na página inicial (conferidos em 21/10/2026)
+  numeros: [['+500', 'alunas com plano ativo'], ['+70 mil', 'vídeos gerados pelo app']],
+};
+
+const formas = [
+  {
+    t: 'Projeto fechado',
+    d: 'Escopo, prazo e valor definidos antes de começar.',
+    para: 'Um site, um sistema ou uma automação com começo, meio e fim.',
+    ex: 'Site, blog e página de links no ar em 2 semanas.',
+  },
+  {
+    t: 'Mensalidade',
+    d: 'A NOVRA vira o time de tecnologia da sua empresa.',
+    para: 'Agentes de IA, sistemas e painéis que rodam todo dia e precisam evoluir.',
+    ex: 'A venture builder e a healthtech dos cases.',
+  },
+  {
+    t: 'Sociedade em produto',
+    d: 'Quando a ideia vira produto, entramos como sócios de tecnologia.',
+    para: 'Quem tem público ou conhecimento e quer um app por assinatura.',
+    ex: 'Método TTS.',
+  },
+];
+
+const passos = [
+  ['Conversa', 'Você conta onde a equipe perde tempo e o que trava o crescimento.'],
+  ['Diagnóstico', 'Mostramos o que dá para automatizar primeiro e o que muda no dia a dia.'],
+  ['Proposta com prévia', 'Escopo, prazo e valor fechados, com uma prévia do que vamos construir.'],
+];
+---
+<Site
+  title="Apresentação · NOVRA"
+  socialTitle="NOVRA · O que fazemos e o que já construímos"
+  description="Apresentação da NOVRA: inteligência artificial, sistemas, automações e dados, com cases reais e as formas de trabalhar juntos."
+  noindex
+>
+  <!-- cabeçalho próprio: o da home aponta para âncoras que só existem lá -->
+  <header class="ap-h" id="site-header" data-state="top">
+    <div class="ap-progress" aria-hidden="true"><span id="apBarra"></span></div>
+    <div class="ap-h__in">
+      <a href="/" class="ap-h__brand" aria-label="NOVRA, página inicial">
+        <img src="/brand/novra-logo-branco.svg" alt="NOVRA" width="115" height="30" />
+      </a>
+      <span class="ap-h__sep" aria-hidden="true"></span>
+      <span class="ap-h__nome">Apresentação</span>
+      <div class="ap-h__end">
+        <span class="ap-h__count" aria-hidden="true"><b id="apAtual">01</b> / <span id="apTotal">{TOTAL}</span></span>
+        <button class="ap-h__tela" id="apTela" type="button" aria-pressed="false" aria-label="Tela cheia" title="Tela cheia (F)" hidden>
+          <svg class="i-abrir" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" /></svg>
+          <svg class="i-fechar" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2v4H2M14 6h-4V2M10 14v-4h4M2 10h4v4" /></svg>
+        </button>
+        <a class="btn btn-primary btn-sm ap-h__cta" href={WHATSAPP} target="_blank" rel="noopener" aria-label="Falar com a NOVRA no WhatsApp (abre em nova aba)">Falar com a NOVRA</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- 1. CAPA -->
+    <section class="ap-slide ap-capa" data-slide id="capa" aria-labelledby="ap-capa-t">
+      <div class="ap-capa__media" aria-hidden="true">
+        <picture>
+          <source media={SQUARE} srcset="/hero/n-poster-m.webp" width="1080" height="1080" />
+          <img src="/hero/n-poster.webp" width="1920" height="1080" alt="" fetchpriority="high" decoding="async" />
+        </picture>
+        <video class="ap-capa__video" muted loop playsinline preload="none" disablepictureinpicture>
+          {videos.map((v) => <source src={v.src} type={v.type} media={v.media} />)}
+        </video>
+      </div>
+      <div class="container ap-capa__in">
+        <div class="ap-capa__box">
+          <p class="eyebrow">NOVRA · Apresentação</p>
+          <h1 class="ap-capa__t" id="ap-capa-t">Trabalho manual <span class="tone">vira sistema.</span></h1>
+          <p class="lead ap-capa__lead">Inteligência artificial, sistemas do jeito que a sua empresa trabalha, automações e painéis de dados.</p>
+          <p class="ap-dica"><kbd>←</kbd><kbd>→</kbd> Use as setas do teclado para passar as telas. <kbd>F</kbd> liga a tela cheia.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. PARA QUEM -->
+    <section class="ap-slide ap-dor" data-slide id="para-quem" aria-labelledby="ap-dor-t">
+      <div class="container">
+        <h2 class="eyebrow" id="ap-dor-t">Para donos e gestores</h2>
+        <p class="ap-dor__txt" data-reveal>
+          {dores.map((d) => <span class="ap-dor__dor">{d} </span>)}
+          <span class="ap-dor__resp">A NOVRA transforma esse trabalho em sistema.</span>
+        </p>
+      </div>
+    </section>
+
+    <!-- 3 a 6. O QUE FAZEMOS: uma tela por serviço, com a cena da home -->
+    <div class="ap-sheet theme-light" id="servicos" data-tour>
+      {servicos.map((s, i) => (
+        <section class="ap-slide ap-serv" data-slide aria-labelledby={`ap-serv-${i}`}>
+          <div class="container ap-serv__grid">
+            <div class="ap-serv__copy" data-reveal>
+              <p class="eyebrow">{s.label} · {i + 1} de 4</p>
+              <h2 class="ap-t" id={`ap-serv-${i}`}>{s.title}</h2>
+              <p class="ap-serv__text">{s.text}</p>
+              <p class="ap-serv__real"><strong>Na prática:</strong> {s.real}</p>
+            </div>
+            <figure class="ap-fig" data-reveal style="--d: 120ms">
+              <div class="screen ap-screen">
+                <s.scene label={`${DEMO} ${s.alt}`} />
+              </div>
+              <div class="ap-fig__row">
+                <figcaption class="caption"><strong>{DEMO}</strong> {s.caption}</figcaption>
+                <button class="sc-pause" type="button" aria-pressed="false" aria-label="Pausar as animações">
+                  <svg class="i-pause" viewBox="0 0 12 12" aria-hidden="true"><path fill="currentColor" d="M2.5 1.5h2.2v9H2.5zM7.3 1.5h2.2v9H7.3z" /></svg>
+                  <svg class="i-play" viewBox="0 0 12 12" aria-hidden="true"><path fill="currentColor" d="M3 1.3v9.4L10.4 6z" /></svg>
+                </button>
+              </div>
+            </figure>
+          </div>
+        </section>
+      ))}
+    </div>
+
+    <!-- 7. CLIENTES (o mesmo bloco da home) -->
+    <div class="ap-slide ap-slide--comp" data-slide>
+      <Clientes />
+    </div>
+
+    <!-- 8 a 11. CASES -->
+    <div class="ap-sheet theme-light is-gray" id="cases">
+      {cases.map((c) => (
+        <section class="ap-slide ap-case" data-slide id={c.id} aria-labelledby={`${c.id}-t`}>
+          <div class="container ap-case__grid">
+            <div class="ap-case__copy" data-reveal>
+              <p class="eyebrow">{c.eyebrow}</p>
+              <h2 class="ap-t" id={`${c.id}-t`}>{c.t} <span class="tone">{c.tone}</span></h2>
+              <h3 class="ap-rot">O desafio</h3>
+              <p class="ap-case__desafio">{c.desafio}</p>
+              <p class="ap-case__nota">{c.nota}</p>
+            </div>
+            <div class="ap-case__feito" data-reveal style="--d: 120ms">
+              <h3 class="ap-rot">O que construímos</h3>
+              <ol class="ap-lista">
+                {c.feito.map(([t, d]) => <li><b>{t}</b><span>{d}</span></li>)}
+              </ol>
+            </div>
+          </div>
+        </section>
+      ))}
+
+      <section class="ap-slide ap-case ap-tts" data-slide id="case-tts" aria-labelledby="case-tts-t">
+        <div class="container">
+          <div class="ap-tts__top">
+            <div class="ap-tts__copy" data-reveal>
+              <p class="eyebrow">Case · Método TTS</p>
+              <h2 class="ap-t" id="case-tts-t">Um app por assinatura, <span class="tone">do zero ao ar.</span></h2>
+              <p class="ap-case__desafio">Plataforma para criadoras que vendem no TikTok Shop. A NOVRA é sócia de tecnologia do produto: construiu e mantém tudo o que roda no app.</p>
+              <dl class="ap-nums">
+                {tts.numeros.map(([n, l]) => <div class="ap-num"><dt>{l}</dt><dd>{n}</dd></div>)}
+              </dl>
+              <p class="ap-case__nota">Números publicados na página do Método TTS em outubro de 2026.</p>
+            </div>
+            <figure class="ap-tts__fig" data-reveal style="--d: 120ms">
+              <div class="screen ap-tts__shot">
+                <img src="/apresentacao/metodotts.webp" width="1600" height="1000" loading="lazy" decoding="async"
+                  alt="Página inicial do Método TTS, com o título Grava 10. Recebe 25. Com método. e a tela do app no celular." />
+              </div>
+              <figcaption class="ap-fig__row">
+                <span class="caption">metodotts.app</span>
+                <a class="more" href="https://www.metodotts.app/" target="_blank" rel="noopener" aria-label="Ver o Método TTS no ar (abre em nova aba)">Ver no ar <Icon name="arrow-up-right" strokeWidth={2} /></a>
+              </figcaption>
+            </figure>
+          </div>
+          <ol class="ap-tts__feito" data-reveal style="--d: 200ms">
+            {tts.feito.map(([t, d]) => <li><b>{t}</b><span>{d}</span></li>)}
+          </ol>
+        </div>
+      </section>
+    </div>
+
+    <!-- 12. COMO CONTRATAR -->
+    <section class="ap-slide ap-formas" data-slide id="como-contratar" aria-labelledby="ap-formas-t">
+      <div class="container">
+        <header class="ap-head" data-reveal>
+          <p class="eyebrow">Como contratar</p>
+          <h2 class="ap-t" id="ap-formas-t">Três formas de trabalhar com a NOVRA. <span class="tone">Escolhemos juntos a que faz sentido.</span></h2>
+        </header>
+        <ul class="ap-formas__grid">
+          {formas.map((f, i) => (
+            <li class="ap-forma" data-reveal style={`--d: ${i * 90}ms`}>
+              <h3 class="ap-forma__t">{f.t}</h3>
+              <p class="ap-forma__d">{f.d}</p>
+              <dl class="ap-forma__dl">
+                <div><dt>Bom para</dt><dd>{f.para}</dd></div>
+                <div><dt>Exemplo</dt><dd>{f.ex}</dd></div>
+              </dl>
+            </li>
+          ))}
+        </ul>
+        <p class="caption ap-formas__nota" data-reveal>O valor de cada formato sai na proposta, depois do diagnóstico.</p>
+      </div>
+    </section>
+
+    <!-- 13. COMO TRABALHAMOS (o mesmo bloco da home) -->
+    <div class="ap-slide ap-slide--comp" data-slide>
+      <Processo />
+    </div>
+
+    <!-- 14. PRÓXIMO PASSO -->
+    <section class="ap-slide ap-fim" data-slide id="proximo-passo" aria-labelledby="ap-fim-t">
+      <div class="container ap-fim__in">
+        <img src="/brand/novra-monograma-prata.svg" alt="" width="48" height="60" class="ap-fim__mark" data-reveal />
+        <h2 class="ap-fim__t" id="ap-fim-t" data-reveal style="--d: 80ms">Vamos começar pelo diagnóstico. <span class="tone">Sem compromisso.</span></h2>
+        <ol class="ap-passos" data-reveal style="--d: 160ms">
+          {passos.map(([t, d]) => <li><b>{t}</b><span>{d}</span></li>)}
+        </ol>
+        <div class="ap-fim__acoes" data-reveal style="--d: 240ms">
+          <a href={WHATSAPP} class="btn btn-primary btn-lg" target="_blank" rel="noopener" aria-label="Conversar no WhatsApp (abre em nova aba)"><Icon name="whatsapp" /> Conversar no WhatsApp</a>
+          <a href="/formulario" class="btn btn-secondary btn-lg">Fazer o diagnóstico</a>
+        </div>
+        <p class="caption ap-fim__tel" data-reveal style="--d: 280ms">WhatsApp comercial: <span class="nowrap">(11) 99800-2960</span> · novratech.com.br</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="ap-f">
+    <img src="/brand/novra-logo-branco.svg" alt="NOVRA" width="115" height="30" />
+    <p>Apresentação NOVRA · outubro de 2026</p>
+  </footer>
+</Site>
+
+<style>
+  /* cada tela já desconta o cabeçalho; o salto das setas para no topo da tela */
+  :global(html) { scroll-padding-top: 0; }
+
+  /* ---------- cabeçalho (mesmo vidro do site) ---------- */
+  .ap-h { position: fixed; inset: 0 0 auto 0; z-index: 100; height: var(--header-h); transition: background-color 0.3s var(--ease-ui), box-shadow 0.3s var(--ease-ui); }
+  .ap-h[data-state='scrolled'] {
+    background: rgba(0, 0, 0, 0.72);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    backdrop-filter: saturate(180%) blur(20px);
+    box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.08);
+  }
+  .ap-h.is-over-light { background: rgba(0, 0, 0, 0.86); }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .ap-h[data-state='scrolled'] { background: rgba(0, 0, 0, 0.94); }
+  }
+  :global(html:not(.js)) .ap-h { background: rgba(0, 0, 0, 0.86); }
+  .ap-progress { position: absolute; inset: 0 0 auto 0; height: 2px; background: rgba(255, 255, 255, 0.08); }
+  .ap-progress span { display: block; height: 100%; background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform 0.5s var(--ease-out); }
+  .ap-h__in { display: flex; align-items: center; gap: 0.9rem; height: 100%; max-width: calc(var(--container) + 2 * var(--gutter)); margin-inline: auto; padding-inline: var(--gutter); }
+  .ap-h__brand { display: inline-flex; align-items: center; height: 44px; }
+  .ap-h__brand img { width: auto; height: 24px; }
+  .ap-h__sep { width: 1px; height: 18px; background: rgba(255, 255, 255, 0.2); }
+  .ap-h__nome { font-size: 14px; letter-spacing: -0.01em; color: rgba(245, 245, 247, 0.8); }
+  .ap-h__end { display: flex; align-items: center; gap: 0.6rem; margin-left: auto; }
+  .ap-h__count { margin-right: 0.25rem; font-size: 13px; color: rgba(245, 245, 247, 0.6); font-variant-numeric: tabular-nums; }
+  .ap-h__count b { font-weight: 600; color: #f5f5f7; }
+  .ap-h__tela { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; color: rgba(245, 245, 247, 0.8); transition: background-color 0.2s var(--ease-ui), color 0.2s var(--ease-ui); }
+  .ap-h__tela:hover { background: rgba(255, 255, 255, 0.1); color: #f5f5f7; }
+  .ap-h__tela svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .ap-h__tela .i-fechar, .ap-h__tela[aria-pressed='true'] .i-abrir { display: none; }
+  .ap-h__tela[aria-pressed='true'] .i-fechar { display: block; }
+
+  /* ---------- telas ---------- */
+  .ap-slide {
+    position: relative; display: flex; flex-direction: column; justify-content: center;
+    min-height: 100vh; min-height: 100svh;
+    padding: calc(var(--header-h) + clamp(2rem, 5vh, 3.5rem)) 0 clamp(2.5rem, 6vh, 4.5rem);
+  }
+  /* os blocos da home já trazem o próprio espaço: aqui só ocupam a tela inteira */
+  .ap-slide--comp { padding: 0; }
+  .ap-slide--comp > :global(section) { display: flex; flex: 1; flex-direction: column; justify-content: center; padding-block: calc(var(--header-h) + clamp(2rem, 5vh, 3.5rem)) clamp(2.5rem, 6vh, 4.5rem); }
+  /* folhas claras com cantos sobre o preto, como na home */
+  .ap-sheet { border-radius: 32px; }
+  .ap-t { margin-top: 0.85rem; font-family: var(--font-display); font-weight: 300; font-size: clamp(2rem, 1.3rem + 2.2vw, 3.25rem); line-height: 1.06; letter-spacing: -0.015em; }
+  .ap-rot { margin-top: 2rem; font-size: 14px; font-weight: 600; letter-spacing: -0.006em; color: var(--fg-2); }
+  .ap-head { max-width: 50rem; }
+
+  /* 1. capa */
+  .ap-capa { overflow: hidden; background: #000; }
+  .ap-capa__media { position: absolute; inset: 0; z-index: 0; }
+  .ap-capa__media img, .ap-capa__video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 70% center; }
+  .ap-capa__video { opacity: 0; transition: opacity 1s var(--ease-out); }
+  .ap-capa__video.is-on { opacity: 1; }
+  .ap-capa__in { position: relative; z-index: 1; }
+  .ap-capa__box { max-width: 36rem; }
+  .ap-capa__t { margin-top: 1rem; font-family: var(--font-display); font-weight: 300; font-size: clamp(2.75rem, 1.4rem + 3.6vw, 4.5rem); line-height: 1.02; letter-spacing: -0.02em; }
+  .ap-capa__lead { margin-top: 1.5rem; max-width: 28em; }
+  .ap-dica { display: none; align-items: center; flex-wrap: wrap; gap: 0.45rem; margin-top: 2.75rem; font-size: 14px; color: var(--fg-2); }
+  .ap-dica kbd { display: inline-grid; place-items: center; min-width: 26px; height: 26px; padding: 0 0.4rem; border-radius: 7px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.24); font: inherit; font-size: 13px; color: var(--fg); }
+  @media (hover: hover) and (pointer: fine) { .ap-dica { display: flex; } }
+
+  /* 2. para quem */
+  .ap-dor__txt { max-width: 21em; margin-top: 1.5rem; font-family: var(--font-display); font-size: clamp(1.9rem, 1rem + 2.6vw, 3.4rem); font-weight: 400; line-height: 1.15; letter-spacing: -0.012em; color: var(--fg); text-wrap: pretty; }
+  .ap-dor__dor { color: #86868b; }
+  .ap-dor__resp { display: block; margin-top: 0.45em; color: var(--fg); }
+
+  /* 3 a 6. serviços */
+  .ap-serv__grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(2rem, 4vw, 4.5rem); align-items: center; }
+  .ap-serv__text { margin-top: 1.2rem; font-size: clamp(1.0625rem, 1rem + 0.3vw, 1.25rem); line-height: 1.42; color: var(--fg-2); }
+  .ap-serv__real { margin-top: 1.5rem; padding-top: 1.25rem; box-shadow: inset 0 1px 0 var(--line); font-size: 17px; line-height: 1.47; color: var(--fg-body); }
+  .ap-serv__real strong { color: var(--fg); font-weight: 600; }
+  .ap-screen { aspect-ratio: 16 / 10; }
+  .ap-fig__row { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-top: 0.85rem; }
+  .ap-fig__row .caption strong { color: var(--fg); font-weight: 600; }
+
+  /* 8 a 11. cases */
+  .ap-case__grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(2rem, 5vw, 5.5rem); align-items: start; }
+  .ap-case__desafio { margin-top: 0.6rem; font-size: clamp(1.0625rem, 1rem + 0.3vw, 1.25rem); line-height: 1.42; color: var(--fg-body); }
+  .ap-case__nota { margin-top: 1.75rem; font-size: 14px; line-height: 1.43; color: var(--fg-2); }
+  .ap-case__feito .ap-rot { margin-top: 0; }
+  .ap-lista { margin-top: 0.85rem; counter-reset: n; box-shadow: inset 0 1px 0 var(--line); }
+  .ap-lista li { display: grid; grid-template-columns: 2.75rem minmax(0, 1fr); padding: 1.15rem 0; box-shadow: inset 0 -1px 0 var(--line); }
+  .ap-lista li::before { counter-increment: n; content: counter(n, decimal-leading-zero); padding-top: 0.2rem; font-family: var(--font-display); font-size: 15px; color: var(--fg-2); font-variant-numeric: tabular-nums; }
+  .ap-lista b, .ap-tts__feito b, .ap-passos b { display: block; font-size: 19px; font-weight: 600; letter-spacing: -0.012em; color: var(--fg); }
+  .ap-lista span, .ap-tts__feito span, .ap-passos span { display: block; margin-top: 0.3rem; font-size: 17px; line-height: 1.45; color: var(--fg-body); }
+  .ap-lista span { grid-column: 2; }
+  .ap-lista b { grid-column: 2; }
+
+  /* case do Método TTS: texto, números e a página no ar */
+  .ap-tts__top { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(2rem, 4vw, 4.5rem); align-items: center; }
+  .ap-nums { display: flex; flex-wrap: wrap; gap: 2.5rem; margin-top: 1.75rem; }
+  .ap-num { display: flex; flex-direction: column-reverse; gap: 0.3rem; }
+  .ap-num dd { font-family: var(--font-display); font-size: clamp(2.5rem, 2rem + 1.4vw, 3.25rem); font-weight: 300; line-height: 1; letter-spacing: -0.02em; color: var(--fg); font-variant-numeric: tabular-nums; }
+  .ap-num dt { font-size: 14px; color: var(--fg-2); }
+  .ap-tts .ap-case__nota { margin-top: 1rem; }
+  .ap-tts__shot { aspect-ratio: 16 / 10; }
+  .ap-tts__feito { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.5rem 2rem; margin-top: clamp(2rem, 4vh, 3rem); padding-top: 1.5rem; box-shadow: inset 0 1px 0 var(--line); }
+  .ap-tts__feito span { font-size: 15px; }
+
+  /* 12. formas de contratar */
+  .ap-formas__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin-top: clamp(2rem, 5vh, 3.25rem); }
+  .ap-forma { display: flex; flex-direction: column; padding: 1.75rem 1.6rem 1.6rem; border-radius: 18px; background: rgba(255, 255, 255, 0.045); box-shadow: inset 0 0 0 1px var(--line); }
+  .ap-forma__t { font-family: var(--font-display); font-size: clamp(1.5rem, 1.3rem + 0.6vw, 1.875rem); font-weight: 400; line-height: 1.1; letter-spacing: -0.015em; }
+  .ap-forma__d { margin-top: 0.6rem; font-size: 17px; line-height: 1.45; color: var(--fg-2); }
+  .ap-forma__dl { display: grid; gap: 1rem; margin-top: auto; padding-top: 1.5rem; }
+  .ap-forma__dl > div { padding-top: 1rem; box-shadow: inset 0 1px 0 var(--line); }
+  .ap-forma__dl dt { font-size: 13px; font-weight: 500; color: var(--fg-2); }
+  .ap-forma__dl dd { margin-top: 0.25rem; font-size: 15px; line-height: 1.45; color: var(--fg); }
+  .ap-formas__nota { margin-top: 1.5rem; }
+
+  /* 14. próximo passo */
+  .ap-fim__in { display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .ap-fim__mark { width: 48px; height: auto; }
+  .ap-fim__t { max-width: 16em; margin-top: 1.75rem; font-family: var(--font-display); font-weight: 300; font-size: clamp(2.25rem, 1.4rem + 2.2vw, 3.25rem); line-height: 1.06; letter-spacing: -0.015em; }
+  .ap-passos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem 2rem; width: 100%; max-width: 960px; margin-top: clamp(2rem, 5vh, 3rem); counter-reset: n; text-align: left; }
+  .ap-passos li { padding-top: 1.1rem; box-shadow: inset 0 1px 0 var(--line); }
+  .ap-passos li::before { counter-increment: n; content: counter(n); display: block; margin-bottom: 0.6rem; font-family: var(--font-display); font-size: 15px; color: var(--fg-2); }
+  .ap-passos b { font-size: 17px; }
+  .ap-passos span { font-size: 15px; }
+  .ap-fim__acoes { display: flex; flex-wrap: wrap; justify-content: center; gap: 1rem; margin-top: clamp(2rem, 5vh, 2.75rem); }
+  .ap-fim__tel { margin-top: 1.1rem; }
+
+  /* rodapé */
+  .ap-f { display: flex; flex-direction: column; align-items: center; gap: 0.75rem; padding: 2.5rem var(--gutter) 3rem; box-shadow: inset 0 1px 0 var(--line); text-align: center; }
+  .ap-f img { width: auto; height: 22px; opacity: 0.8; }
+  .ap-f p { font-size: 13px; color: var(--fg-2); }
+
+  @media (max-width: 1068px) {
+    .ap-serv__grid, .ap-case__grid, .ap-tts__top { grid-template-columns: 1fr; }
+    .ap-tts__feito { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .ap-formas__grid { grid-template-columns: 1fr; max-width: 40rem; }
+  }
+  @media (max-width: 734.98px) {
+    /* no celular as telas seguem o texto: sem espaço vazio entre uma e outra */
+    .ap-slide { min-height: 0; padding: calc(var(--header-h) + 2.5rem) 0 3rem; }
+    .ap-slide--comp { padding: 0; }
+    .ap-slide--comp > :global(section) { padding-block: calc(var(--header-h) + 2rem) 3rem; }
+    .ap-sheet { border-radius: 24px; }
+    .ap-screen { aspect-ratio: 4 / 5; border-radius: 14px; }
+    .ap-h__count, .ap-h__sep, .ap-h__nome, .ap-h__tela, .ap-dica { display: none; }
+    .ap-tts__feito, .ap-passos { grid-template-columns: 1fr; }
+  }
+  /* capa no celular e no tablet em pé: o N em cima, o texto embaixo (como na home) */
+  @media (max-width: 700px), (max-width: 1068px) and (orientation: portrait) {
+    .ap-capa { justify-content: flex-start; min-height: 100vh; min-height: 100svh; padding-top: var(--header-h); }
+    .ap-capa__media { position: relative; inset: auto; width: 100%; aspect-ratio: 1 / 1; }
+    .ap-capa__media img, .ap-capa__video { object-position: 50% 50%; }
+    .ap-capa__in { margin-top: 0.5rem; }
+  }
+  @media (max-width: 420px) {
+    .ap-h__brand img { height: 20px; }
+    .ap-h__in { gap: 0.6rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ap-progress span { transition: none; }
+  }
+</style>
+
+<script>
+  // Modo apresentação: cada [data-slide] é uma tela. Setas, espaço, Page Up/Down e Home/End
+  // passam de tela; F liga a tela cheia. Numa tela mais alta que a janela, seta para baixo
+  // e espaço rolam normalmente até o fim dela antes de pular para a próxima.
+  const slides = [...document.querySelectorAll('[data-slide]')];
+  const total = slides.length;
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const atualEl = document.getElementById('apAtual');
+  const totalEl = document.getElementById('apTotal');
+  const barra = document.getElementById('apBarra');
+  const pad = (n) => String(n).padStart(2, '0');
+  if (totalEl) totalEl.textContent = pad(total);
+
+  let atual = -1;
+  // durante o deslize, as próximas teclas contam a partir da tela de destino
+  let destino = null;
+  let tDestino = 0;
+
+  const pintar = (i) => {
+    if (i === atual) return;
+    atual = i;
+    if (atualEl) atualEl.textContent = pad(i + 1);
+    if (barra) barra.style.transform = `scaleX(${(i + 1) / total})`;
+  };
+  // a tela atual é a última cujo topo já passou de 40% da janela
+  const medir = () => {
+    const linha = window.innerHeight * 0.4;
+    let i = 0;
+    slides.forEach((s, k) => { if (s.getBoundingClientRect().top <= linha) i = k; });
+    pintar(i);
+  };
+  let tick = false;
+  window.addEventListener('scroll', () => {
+    if (tick) return;
+    tick = true;
+    requestAnimationFrame(() => { medir(); tick = false; });
+  }, { passive: true });
+  window.addEventListener('resize', medir);
+  medir();
+
+  const ir = (i) => {
+    const alvo = Math.max(0, Math.min(total - 1, i));
+    destino = alvo;
+    clearTimeout(tDestino);
+    tDestino = setTimeout(() => { destino = null; }, 900);
+    slides[alvo].scrollIntoView({ behavior: reduce.matches ? 'auto' : 'smooth', block: 'start' });
+  };
+
+  // tela cheia (não existe no iPhone: lá o botão nem aparece)
+  const raiz = document.documentElement;
+  const botaoTela = document.getElementById('apTela');
+  const podeTela = !!(document.fullscreenEnabled && raiz.requestFullscreen);
+  const telaCheia = () => {
+    if (!podeTela) return;
+    if (document.fullscreenElement) document.exitFullscreen();
+    else raiz.requestFullscreen().catch(() => {});
+  };
+  if (botaoTela && podeTela) {
+    botaoTela.hidden = false;
+    botaoTela.addEventListener('click', telaCheia);
+    document.addEventListener('fullscreenchange', () => {
+      botaoTela.setAttribute('aria-pressed', document.fullscreenElement ? 'true' : 'false');
+    });
+  }
+
+  window.addEventListener('keydown', (e) => {
+    if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
+    const t = e.target instanceof Element ? e.target : document.body;
+    // campos e a galeria de clientes usam as setas para eles mesmos
+    if (t.closest('input, textarea, select, [contenteditable="true"], .gallery__track')) return;
+    const k = e.key;
+    if (k === 'f' || k === 'F') { telaCheia(); return; }
+    const emControle = !!t.closest('a, button, summary');
+    const base = destino ?? atual;
+    const r = slides[base].getBoundingClientRect();
+    const sobraAbaixo = destino === null && r.bottom > window.innerHeight + 2;
+    const sobraAcima = destino === null && r.top < -2;
+    let alvo = null;
+    if (k === 'ArrowRight') alvo = base + 1;
+    else if (k === 'ArrowLeft') alvo = sobraAcima ? base : base - 1;
+    else if (k === 'ArrowDown' || k === 'PageDown' || (k === ' ' && !e.shiftKey && !emControle)) { if (!sobraAbaixo) alvo = base + 1; }
+    else if (k === 'ArrowUp' || k === 'PageUp' || (k === ' ' && e.shiftKey && !emControle)) { if (!sobraAcima) alvo = base - 1; }
+    else if (k === 'Home') alvo = 0;
+    else if (k === 'End') alvo = total - 1;
+    if (alvo === null || alvo < 0 || alvo >= total) return;
+    e.preventDefault();
+    ir(alvo);
+  });
+
+  // vídeo da capa: só toca para quem não pediu menos movimento nem economia de dados
+  const video = document.querySelector('.ap-capa__video');
+  const economia = navigator.connection && navigator.connection.saveData;
+  if (video instanceof HTMLVideoElement && !reduce.matches && !economia) {
+    video.addEventListener('playing', () => video.classList.add('is-on'), { once: true });
+    video.preload = 'auto';
+    video.play().catch(() => {});
+  }
+
+  // as cenas animadas carregam à parte: se falharem, a navegação continua funcionando
+  import('../scripts/scenes/index.js').catch(() => {});
+</script>
