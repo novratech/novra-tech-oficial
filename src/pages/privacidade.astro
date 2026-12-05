@@ -1,0 +1,238 @@
+---
+import Site from '../layouts/Site.astro';
+import Icon from '../components/Icon.astro';
+import Footer from '../components/Footer.astro';
+
+// Política de privacidade (LGPD). O texto descreve só o que o site faz hoje:
+// • /formulario grava no Supabase (o público só consegue inserir; a leitura é pelo /painel, com senha);
+// • o rascunho do formulário fica no localStorage do visitante por 7 dias e some ao enviar;
+// • sem analytics, pixel ou cookie de rastreio; fontes do Fontshare; hospedagem na Vercel; e-mail na Hostinger.
+// Se alguma dessas coisas mudar no site, atualize o texto e a data abaixo.
+const ATUALIZADA = '5 de dezembro de 2026';
+const EMAIL = 'contato@novratech.com.br';
+---
+<Site
+  title="Política de privacidade · NOVRA"
+  socialTitle="Política de privacidade · NOVRA"
+  description="Como a NOVRA trata os dados recebidos pelo site e pelos canais de contato, e como exercer os seus direitos previstos na LGPD."
+>
+  <header class="ptop" id="topo">
+    <a href="/" class="pbrand" aria-label="NOVRA, página inicial">
+      <img src="/brand/novra-logo-branco.svg" alt="NOVRA" width="115" height="30" />
+    </a>
+    <a href="/" class="pback"><Icon name="chevron-right" size={14} strokeWidth={2} class="flip" /> Voltar ao site</a>
+  </header>
+
+  <main id="main">
+    <section class="phero">
+      <div class="ptext">
+        <span class="eyebrow">Privacidade</span>
+        <h1 class="display">Política de privacidade <span class="tone">Como a NOVRA trata os seus dados.</span></h1>
+        <p class="caption">Atualizada em {ATUALIZADA}.</p>
+      </div>
+    </section>
+
+    <section class="theme-light pbody">
+      <div class="ptext">
+        <p class="plead">
+          Esta política explica quais dados a NOVRA recebe pelo site novratech.com.br e pelos nossos canais de contato,
+          para que eles servem, com quem são compartilhados e como você exerce os seus direitos previstos na Lei Geral de
+          Proteção de Dados (Lei nº 13.709/2018, a LGPD).
+        </p>
+
+        <div class="presumo" role="note" aria-labelledby="p-resumo">
+          <h2 id="p-resumo">Em resumo</h2>
+          <ul class="plist">
+            <li>Pedimos só o que precisamos para entender o seu projeto e falar com você.</li>
+            <li>Não vendemos os seus dados e não usamos esses dados para publicidade.</li>
+            <li>O site não usa cookies de publicidade nem ferramentas de análise de audiência.</li>
+            <li>Você pode pedir acesso, correção ou exclusão dos seus dados a qualquer momento pelo <a href={`mailto:${EMAIL}`}>{EMAIL}</a>.</li>
+          </ul>
+        </div>
+
+        <h2>1. Quem cuida dos seus dados</h2>
+        <p>
+          A controladora dos dados é a <strong>NOVRA TECH LTDA</strong>, inscrita no CNPJ sob o nº
+          <span class="nowrap">51.841.570/0001-45</span> (a "NOVRA"). Para qualquer assunto sobre os seus dados, escreva
+          para <a href={`mailto:${EMAIL}`}>{EMAIL}</a>.
+        </p>
+
+        <h2>2. Quais dados recebemos</h2>
+        <h3>No formulário de diagnóstico</h3>
+        <ul class="plist">
+          <li><strong>Seus dados de contato:</strong> nome, e-mail, WhatsApp e cargo.</li>
+          <li><strong>Dados da empresa:</strong> nome, segmento, número de funcionários, pessoas na operação e sistemas que vocês usam.</li>
+          <li>
+            <strong>Suas respostas sobre o negócio:</strong> desafios, impacto, onde a equipe perde tempo, o que já tentaram,
+            o que acontece se nada mudar, urgência, faixa de faturamento, investimento que considera viável e quem decide.
+            Os campos sem asterisco (*) podem ficar em branco, e a faixa de faturamento aceita "Prefiro não informar".
+          </li>
+          <li><strong>Dados técnicos do envio:</strong> o endereço da página de onde você enviou e o tipo de navegador e de aparelho.</li>
+        </ul>
+        <h3>Nas conversas</h3>
+        <p>Quando você fala com a NOVRA por WhatsApp, Instagram ou e-mail, recebemos o que você manda na conversa.</p>
+        <h3>Ao navegar pelo site</h3>
+        <p>
+          A empresa que hospeda o site registra dados técnicos de acesso, como endereço IP, data e hora, página acessada e
+          navegador. As fontes de letra do site vêm de um serviço externo, o Fontshare, que também recebe o endereço IP e dados
+          do navegador quando a página carrega.
+        </p>
+
+        <h2>3. Para que usamos</h2>
+        <ul class="plist">
+          <li>Responder ao seu pedido de diagnóstico e falar com você sobre o seu projeto.</li>
+          <li>Preparar a proposta e conversar sobre ela.</li>
+          <li>Manter o site funcionando e seguro.</li>
+        </ul>
+        <p>Não vendemos, não alugamos e não usamos os seus dados para publicidade.</p>
+
+        <h2>4. Com que base legal</h2>
+        <ul class="plist">
+          <li>
+            <strong>Formulário e conversas:</strong> procedimentos preliminares a um contrato, feitos a seu pedido
+            (art. 7º, V, da LGPD).
+          </li>
+          <li>
+            <strong>Registros técnicos e segurança:</strong> legítimo interesse da NOVRA em manter o site funcionando e
+            protegido (art. 7º, IX).
+          </li>
+          <li><strong>Dados que a lei obriga a guardar:</strong> cumprimento de obrigação legal (art. 7º, II).</li>
+        </ul>
+
+        <h2>5. Com quem compartilhamos</h2>
+        <p>Para operar o site e falar com você, usamos estes serviços de terceiros:</p>
+        <ul class="plist">
+          <li><strong>Vercel:</strong> hospedagem do site.</li>
+          <li><strong>Supabase:</strong> banco de dados onde ficam as respostas do formulário.</li>
+          <li><strong>Hostinger:</strong> e-mail da NOVRA.</li>
+          <li><strong>Fontshare:</strong> fontes de letra do site.</li>
+          <li><strong>Meta:</strong> quando a conversa acontece pelo WhatsApp ou pelo Instagram, ela também segue as regras da Meta.</li>
+        </ul>
+        <p>
+          Alguns desses serviços podem guardar ou processar dados fora do Brasil, por exemplo nos Estados Unidos.
+          Também compartilhamos dados quando uma lei, uma ordem judicial ou uma autoridade exigir.
+        </p>
+
+        <h2>6. Por quanto tempo guardamos</h2>
+        <p>
+          Guardamos os dados enquanto eles forem necessários para conversar sobre o seu projeto e, se ele acontecer,
+          durante a nossa relação. Depois disso, ou antes, se você pedir, apagamos ou anonimizamos os dados, exceto o
+          que a lei nos obrigar a guardar.
+        </p>
+
+        <h2>7. Seus direitos</h2>
+        <p>Pela LGPD (art. 18), você pode:</p>
+        <ul class="plist">
+          <li>confirmar se tratamos dados seus e ter acesso a eles;</li>
+          <li>corrigir dados incompletos, errados ou desatualizados;</li>
+          <li>pedir a anonimização, o bloqueio ou a eliminação de dados desnecessários, excessivos ou tratados em desacordo com a lei;</li>
+          <li>pedir a portabilidade dos seus dados para outro fornecedor;</li>
+          <li>saber com quem compartilhamos os seus dados;</li>
+          <li>revogar o consentimento e pedir a eliminação dos dados, quando o consentimento for a base do tratamento;</li>
+          <li>se opor a um tratamento que não cumpra a lei.</li>
+        </ul>
+        <p>
+          Para exercer qualquer um deles, escreva para <a href={`mailto:${EMAIL}`}>{EMAIL}</a>. Respondemos em até 15 dias.
+          Você também pode apresentar uma reclamação à Autoridade Nacional de Proteção de Dados (ANPD).
+        </p>
+
+        <h2>8. Como protegemos</h2>
+        <p>
+          O site usa conexão criptografada (HTTPS). As respostas do formulário vão direto para um banco de dados com
+          acesso restrito à equipe da NOVRA, que entra com senha. Quem visita o site consegue enviar respostas, mas não
+          consegue ler as de ninguém.
+        </p>
+        <p>
+          Nenhum sistema é totalmente imune a falhas. Se acontecer um incidente de segurança que possa trazer risco ou dano
+          relevante a você, avisamos você e a ANPD, como a lei determina.
+        </p>
+
+        <h2>9. Cookies e dados no seu navegador</h2>
+        <p>
+          O site não usa cookies de publicidade, de rastreamento nem ferramentas de análise de audiência. O formulário
+          guarda um rascunho das suas respostas no seu próprio navegador por até 7 dias, para você não perder o que já
+          preencheu. Esse rascunho fica só no seu aparelho e é apagado quando você envia o formulário. Você também pode
+          apagá-lo limpando os dados de navegação.
+        </p>
+
+        <h2>10. Links para outros sites</h2>
+        <p>
+          O site tem links para outros endereços, como os sites de clientes, o WhatsApp e o Instagram. Ao abrir um deles,
+          vale a política de privacidade de quem mantém aquele endereço.
+        </p>
+
+        <h2>11. Menores de idade</h2>
+        <p>O site e os serviços da NOVRA são voltados a empresas e não se destinam a menores de 18 anos.</p>
+
+        <h2>12. Mudanças nesta política</h2>
+        <p>
+          Podemos atualizar esta política quando mudarmos a forma de tratar dados. A data no topo da página mostra a
+          versão em vigor.
+        </p>
+
+        <p class="passina">
+          NOVRA TECH LTDA · CNPJ <span class="nowrap">51.841.570/0001-45</span> ·
+          <a href={`mailto:${EMAIL}`}>{EMAIL}</a>
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <Footer base="/" />
+</Site>
+
+<style>
+  .ptop {
+    display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+    width: 100%; max-width: calc(var(--container) + 2 * var(--gutter));
+    margin-inline: auto; padding: 1rem var(--gutter);
+  }
+  .pbrand { display: inline-flex; align-items: center; height: 44px; }
+  .pbrand img { height: 28px; width: auto; }
+  .pback { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 44px; font-size: 14px; color: var(--fg-2); transition: color 0.2s var(--ease-ui); }
+  .pback:hover { color: var(--fg); }
+  .pback :global(.flip) { transform: rotate(180deg); }
+
+  /* coluna de leitura: linha de 60 a 75 caracteres */
+  .ptext { width: 100%; max-width: calc(46rem + 2 * var(--gutter)); margin-inline: auto; padding-inline: var(--gutter); }
+
+  .phero { padding-block: clamp(3rem, 2rem + 5vw, 6rem) clamp(3rem, 2rem + 4vw, 5rem); }
+  .phero .display { margin-top: 1rem; font-family: var(--font-display); font-weight: 500; }
+  .phero .caption { margin-top: 1.5rem; }
+
+  .pbody { padding-block: clamp(3.5rem, 2.5rem + 4vw, 6rem); }
+  .plead { font-size: clamp(1.1875rem, 1.05rem + 0.3vw, 1.3125rem); line-height: 1.45; color: var(--fg); }
+
+  .pbody h2 {
+    margin-top: 3rem;
+    font-family: var(--font-display);
+    font-size: clamp(1.375rem, 1.2rem + 0.6vw, 1.75rem);
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+  }
+  .pbody h3 { margin-top: 1.75rem; font-size: 17px; font-weight: 600; }
+  .pbody p { margin-top: 0.9rem; }
+  .pbody h2 + p, .pbody h3 + p { margin-top: 0.75rem; }
+  .pbody .plead { margin-top: 0; }
+
+  /* depois das regras gerais de h2 para valer dentro da caixa */
+  .presumo { margin-top: 2.5rem; padding: clamp(1.5rem, 1.1rem + 1.5vw, 2.25rem); border-radius: 18px; background: #f5f5f7; }
+  .pbody .presumo h2 { margin-top: 0; font-size: 19px; }
+  .presumo .plist { margin-top: 0.85rem; }
+
+  .plist { margin-top: 0.75rem; padding-left: 1.25rem; list-style: disc; }
+  .plist li { margin-top: 0.5rem; padding-left: 0.25rem; }
+  .plist li::marker { color: var(--fg-2); }
+  .pbody strong { color: var(--fg); font-weight: 600; }
+
+  .pbody a { color: var(--link-c); text-decoration: underline; text-underline-offset: 0.18em; text-decoration-thickness: 1px; overflow-wrap: anywhere; }
+  .pbody a:hover { text-decoration-thickness: 2px; }
+
+  .passina { margin-top: 3.5rem !important; padding-top: 1.5rem; border-top: 1px solid var(--line); font-size: 14px; color: var(--fg-2); }
+
+  @media (max-width: 734px) {
+    .ptop { padding-block: 0.5rem; }
+    .pbrand img { height: 24px; }
+  }
+</style>

@@ -1,8 +1,13 @@
 ---
-
+interface Props {
+  /** nas páginas que não são a home, '/' faz os links das seções voltarem para a home */
+  base?: string;
+}
+const { base = '' } = Astro.props;
 const year = new Date().getFullYear();
+const EMAIL = 'contato@novratech.com.br';
 const WHATSAPP = 'https://wa.me/5511998002960?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20NOVRA%20e%20quero%20conversar%20sobre%20um%20projeto.';
-// e-mail e horário de atendimento só voltam quando estiverem confirmados
+// horário de atendimento só volta quando estiver confirmado
 const navegue = [
   { label: 'Soluções', href: '#solucoes' },
   { label: 'Clientes', href: '#clientes' },
@@ -19,13 +24,14 @@ const navegue = [
       </div>
       <nav class="footer__col" aria-label="Rodapé">
         <h2>Navegue</h2>
-        <ul>{navegue.map((l) => <li><a href={l.href}>{l.label}</a></li>)}</ul>
+        <ul>{navegue.map((l) => <li><a href={`${base}${l.href}`}>{l.label}</a></li>)}</ul>
       </nav>
       <div class="footer__col">
         <h2>Fale com a NOVRA</h2>
         <ul>
           <li><a href="/formulario">Solicitar diagnóstico</a></li>
           <li><a href={WHATSAPP} target="_blank" rel="noopener" aria-label="WhatsApp (11) 99800-2960 (abre em nova aba)">WhatsApp <span class="nowrap">(11) 99800-2960</span></a></li>
+          <li><a href={`mailto:${EMAIL}`} class="footer__email" aria-label={`E-mail ${EMAIL}`}>contato@<wbr />novratech.com.br</a></li>
           <li><a href="https://www.instagram.com/novratech.oficial" target="_blank" rel="noopener" aria-label="Instagram @novratech.oficial (abre em nova aba)">Instagram <span class="nowrap">@novratech.oficial</span></a></li>
           <li class="footer__muted">São Paulo, Brasil</li>
         </ul>
@@ -33,7 +39,10 @@ const navegue = [
     </div>
     <div class="footer__bottom">
       <p>© {year} NOVRA TECH LTDA. <span class="nowrap">CNPJ 51.841.570/0001-45.</span> Todos os direitos reservados.</p>
-      <a href="#topo">Voltar ao topo</a>
+      <div class="footer__links">
+        <a href="/privacidade">Política de privacidade</a>
+        <a href="#topo">Voltar ao topo</a>
+      </div>
     </div>
   </div>
 </footer>
@@ -64,7 +73,9 @@ const navegue = [
     border-top: 1px solid rgba(255, 255, 255, 0.1);
     font-size: 12px; color: #86868b;
   }
+  .footer__links { display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem; }
   .footer__bottom a { color: #86868b; }
+  .footer__email { overflow-wrap: anywhere; }
   .footer__bottom a:hover { color: #f5f5f7; }
 
   @media (min-width: 735px) {
@@ -76,5 +87,7 @@ const navegue = [
     /* alvos de toque confortáveis no celular */
     .footer__col ul { gap: 0; }
     .footer__col a, .footer__bottom a { display: inline-flex; align-items: center; gap: 0.3em; min-height: 44px; }
+    /* em tela estreita, o número ou o @ desce para a linha de baixo em vez de passar da borda */
+    .footer__col a { flex-wrap: wrap; column-gap: 0.3em; row-gap: 0; }
   }
 </style>

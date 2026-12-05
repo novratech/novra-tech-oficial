@@ -279,7 +279,7 @@ const DDIS = [
               )}
             </div>
             {s.type === 'contact' && (
-              <p class="fconsent" id="fstatus" role="status" aria-live="polite">Ao enviar, você concorda em ser contatado pela NOVRA sobre o seu projeto.</p>
+              <p class="fconsent" id="fstatus" role="status" aria-live="polite">Ao enviar, você concorda em ser contatado pela NOVRA sobre o seu projeto. Veja a nossa <a href="/privacidade" target="_blank" rel="noopener" aria-label="política de privacidade (abre em nova aba)">política de privacidade</a>.</p>
             )}
           </section>
         ))}
@@ -403,6 +403,7 @@ const DDIS = [
     .fmeta { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem 1.5rem; margin-top: 1.75rem; font-size: 14px; color: var(--fg-2); }
     .fmeta span { display: inline-flex; align-items: center; gap: 0.4rem; }
     .fconsent { margin-top: 1.25rem; font-size: 14px; line-height: 1.43; text-align: center; color: var(--fg-2); }
+    .fconsent a { color: var(--fg); text-decoration: underline; text-underline-offset: 0.18em; }
     .fconsent.is-error { color: #ff6961; }
     .fconsent.is-success { color: #30d158; }
 
