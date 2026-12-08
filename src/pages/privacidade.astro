@@ -6,9 +6,10 @@ import Footer from '../components/Footer.astro';
 // Política de privacidade (LGPD). O texto descreve só o que o site faz hoje:
 // • /formulario grava no Supabase (o público só consegue inserir; a leitura é pelo /painel, com senha);
 // • o rascunho do formulário fica no localStorage do visitante por 7 dias e some ao enviar;
-// • sem analytics, pixel ou cookie de rastreio; fontes do Fontshare; hospedagem na Vercel; e-mail na Hostinger.
+// • sem analytics, pixel ou cookie de rastreio; fontes do Fontshare; hospedagem na Vercel; e-mail na Hostinger;
+// • cada diagnóstico novo gera um e-mail de aviso (Edge Function aviso-diagnostico) para uma caixa da equipe na Microsoft.
 // Se alguma dessas coisas mudar no site, atualize o texto e a data abaixo.
-const ATUALIZADA = '5 de dezembro de 2026';
+const ATUALIZADA = '8 de dezembro de 2026';
 const EMAIL = 'contato@novratech.com.br';
 ---
 <Site
@@ -105,6 +106,7 @@ const EMAIL = 'contato@novratech.com.br';
           <li><strong>Vercel:</strong> hospedagem do site.</li>
           <li><strong>Supabase:</strong> banco de dados onde ficam as respostas do formulário.</li>
           <li><strong>Hostinger:</strong> e-mail da NOVRA.</li>
+          <li><strong>Microsoft:</strong> caixa de e-mail onde a equipe recebe o aviso de cada diagnóstico novo.</li>
           <li><strong>Fontshare:</strong> fontes de letra do site.</li>
           <li><strong>Meta:</strong> quando a conversa acontece pelo WhatsApp ou pelo Instagram, ela também segue as regras da Meta.</li>
         </ul>
@@ -139,8 +141,8 @@ const EMAIL = 'contato@novratech.com.br';
         <h2>8. Como protegemos</h2>
         <p>
           O site usa conexão criptografada (HTTPS). As respostas do formulário vão direto para um banco de dados com
-          acesso restrito à equipe da NOVRA, que entra com senha. Quem visita o site consegue enviar respostas, mas não
-          consegue ler as de ninguém.
+          acesso restrito à equipe da NOVRA, que entra com senha, e uma cópia chega por e-mail à equipe. Quem visita o
+          site consegue enviar respostas, mas não consegue ler as de ninguém.
         </p>
         <p>
           Nenhum sistema é totalmente imune a falhas. Se acontecer um incidente de segurança que possa trazer risco ou dano

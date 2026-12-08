@@ -21,3 +21,6 @@ _references/
 .playwright-mcp/
 /*.jpeg
 scratchpad/
+
+# arquivos locais do Supabase CLI
+supabase/.temp/
