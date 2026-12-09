@@ -1,5 +1,6 @@
 ---
 import Icon from '../Icon.astro';
+import SceneSites from './scenes/SceneSites.astro';
 import SceneIA from './scenes/SceneIA.astro';
 import SceneSoftware from './scenes/SceneSoftware.astro';
 import SceneAutomacoes from './scenes/SceneAutomacoes.astro';
@@ -9,7 +10,18 @@ import '../../styles/scenes.css';
 // Cada serviço tem uma cena animada (src/components/home/scenes), com dados fictícios.
 // "Na prática" cita projetos reais do portfólio (novratech/portfolio-novra), sem inventar resultado.
 // Legenda e descrição valem para os dois formatos (16:10 no desktop e tablet, 4:5 no celular).
+// A ordem segue o caminho do cliente: chega pelo site, é atendido pela IA, entra no sistema,
+// o resto acontece sozinho e tudo vira número no painel.
 const items = [
+  {
+    label: 'Sites e páginas',
+    title: 'A porta de entrada da sua empresa.',
+    text: 'Sites e páginas rápidos e bonitos em qualquer tela, já ligados ao resto: o contato chega no WhatsApp, na IA ou no sistema.',
+    real: 'páginas para Pablo Marçal, Renato Cariani e Dr. Akaki, e o design e o site da S.C.A Super Carros.',
+    caption: 'O layout vira página no computador e no celular, e cada toque em Agendar leva o contato ao WhatsApp, à IA ou ao sistema.',
+    alt: 'Animação de um site sendo construído: um layout de linhas e blocos cinza vira, bloco por bloco, uma página com o título Seu horário em poucos toques e o botão Agendar. A luz leva a mesma página para o celular e ela vai ao ar no endereço suaempresa.com.br. Depois, quando alguém toca em Agendar no celular ou clica no computador, a luz leva o contato até o WhatsApp, a IA ou o sistema da empresa. Dados fictícios.',
+    scene: SceneSites,
+  },
   {
     label: 'Inteligência artificial',
     title: 'IA que conhece a sua empresa.',
@@ -52,7 +64,6 @@ const also = [
   { t: 'Nuvem e infraestrutura', d: 'Seus sistemas na nuvem, estáveis e com custo sob controle.' },
   { t: 'Segurança digital', d: 'Seus sistemas e dados protegidos, do projeto ao dia a dia.' },
   { t: 'Consultoria', d: 'Um olhar técnico para decidir o que fazer primeiro.' },
-  { t: 'Sites e páginas', d: 'Construídos, testados e publicados, prontos para qualquer tela.', link: { href: '#clientes', label: 'Ver clientes' } },
 ];
 const DEMO = 'Demonstração com dados fictícios.';
 ---
@@ -61,7 +72,7 @@ const DEMO = 'Demonstração com dados fictícios.';
     <header class="head solucoes__head" data-reveal>
       <p class="eyebrow">Soluções</p>
       <h2 class="h2" id="solucoes-t">O que a NOVRA faz <span class="tone">pela sua empresa.</span></h2>
-      <p class="lead">Quatro serviços que trabalham juntos: inteligência artificial, software, automações e dados.</p>
+      <p class="lead">Cinco serviços que seguem o caminho do seu cliente, do primeiro clique ao número no painel.</p>
     </header>
   </div>
 
@@ -117,7 +128,6 @@ const DEMO = 'Demonstração com dados fictícios.';
           <li>
             <h4>{a.t}</h4>
             <p>{a.d}</p>
-            {a.link && <a class="more" href={a.link.href}>{a.link.label} <Icon name="chevron-right" strokeWidth={2} /></a>}
           </li>
         ))}
       </ul>
@@ -250,17 +260,16 @@ const DEMO = 'Demonstração com dados fictícios.';
   /* ---------- secundários e chamada ---------- */
   .also { margin-top: clamp(4rem, 3rem + 3vw, 6rem); }
   .also__t { font-family: var(--font-display); font-weight: 400; font-size: 24px; letter-spacing: -0.005em; }
+  /* três itens: uma coluna no celular estreito e três lado a lado a partir daí (sem item sobrando) */
   .also__list {
-    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 2rem 1.5rem;
     margin-top: 1.5rem;
   }
   .also__list li { padding-top: 1.25rem; border-top: 1px solid var(--line); }
   .also__list h4 { font-size: 17px; letter-spacing: -0.01em; }
   .also__list p { margin-top: 0.35rem; font-size: 15px; line-height: 1.45; color: var(--fg-2); }
-  .also__list .more { margin-top: 0.6rem; font-size: 15px; }
-  @media (min-width: 900px) { .also__list { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-  @media (max-width: 479px) { .also__list { grid-template-columns: 1fr; gap: 1.5rem; } }
+  @media (max-width: 639px) { .also__list { grid-template-columns: 1fr; gap: 1.5rem; } }
 
   .solucoes__cta {
     margin-top: clamp(3.5rem, 3rem + 2vw, 5rem);
@@ -272,6 +281,5 @@ const DEMO = 'Demonstração com dados fictícios.';
   @media (max-width: 734.98px) {
     .solucoes { border-radius: 24px; }
     .solucoes__cta, .solucoes__cta .more { font-size: 19px; }
-    .also__list .more { min-height: 44px; }
   }
 </style>

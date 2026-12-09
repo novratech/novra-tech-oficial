@@ -3,6 +3,7 @@ import Site from '../layouts/Site.astro';
 import Icon from '../components/Icon.astro';
 import Clientes from '../components/home/Clientes.astro';
 import Processo from '../components/home/Processo.astro';
+import SceneSites from '../components/home/scenes/SceneSites.astro';
 import SceneIA from '../components/home/scenes/SceneIA.astro';
 import SceneSoftware from '../components/home/scenes/SceneSoftware.astro';
 import SceneAutomacoes from '../components/home/scenes/SceneAutomacoes.astro';
@@ -15,7 +16,7 @@ import '../styles/scenes.css';
 // não autorizou o nome, o case aparece pelo segmento.
 
 const WHATSAPP = 'https://wa.me/5511998002960?text=' + encodeURIComponent('Olá! Vi a apresentação da NOVRA e quero conversar sobre um projeto.');
-const TOTAL = 14; // telas com data-slide; o script confere e corrige
+const TOTAL = 15; // telas com data-slide; o script confere e corrige
 
 // vídeo do N, o mesmo do topo da home (recorte quadrado no celular e no tablet em pé)
 const SQUARE = '(max-width: 700px), (max-width: 1068px) and (orientation: portrait)';
@@ -37,9 +38,19 @@ const dores = [
   'Montar relatório para saber como foi o mês.',
 ];
 
-// os quatro serviços com as cenas da home (dados fictícios); "Na prática" cita projetos reais
+// os cinco serviços com as cenas da home, na ordem do caminho do cliente (dados fictícios);
+// "Na prática" cita projetos reais
 const DEMO = 'Demonstração com dados fictícios.';
 const servicos = [
+  {
+    label: 'Sites e páginas',
+    title: 'A porta de entrada da sua empresa.',
+    text: 'Sites e páginas rápidos e bonitos em qualquer tela, já ligados ao resto: o contato chega no WhatsApp, na IA ou no sistema.',
+    real: 'páginas para Pablo Marçal, Renato Cariani e Dr. Akaki, e o design e o site da S.C.A Super Carros.',
+    caption: 'O layout vira página no computador e no celular, e cada toque em Agendar leva o contato ao WhatsApp, à IA ou ao sistema.',
+    alt: 'Animação de um site sendo construído: um layout de linhas e blocos cinza vira, bloco por bloco, uma página com o título Seu horário em poucos toques e o botão Agendar. A luz leva a mesma página para o celular e ela vai ao ar no endereço suaempresa.com.br. Depois, quando alguém toca em Agendar no celular ou clica no computador, a luz leva o contato até o WhatsApp, a IA ou o sistema da empresa. Dados fictícios.',
+    scene: SceneSites,
+  },
   {
     label: 'Inteligência artificial',
     title: 'IA que conhece a sua empresa.',
@@ -165,7 +176,7 @@ const passos = [
 <Site
   title="Apresentação · NOVRA"
   socialTitle="NOVRA · O que fazemos e o que já construímos"
-  description="Apresentação da NOVRA: inteligência artificial, sistemas, automações e dados, com cases reais e as formas de trabalhar juntos."
+  description="Apresentação da NOVRA: sites, inteligência artificial, sistemas, automações e dados, com cases reais e as formas de trabalhar juntos."
   noindex
 >
   <!-- cabeçalho próprio: o da home aponta para âncoras que só existem lá -->
@@ -204,7 +215,7 @@ const passos = [
         <div class="ap-capa__box">
           <p class="eyebrow">NOVRA · Apresentação</p>
           <h1 class="ap-capa__t" id="ap-capa-t">Trabalho manual <span class="tone">vira sistema.</span></h1>
-          <p class="lead ap-capa__lead">Inteligência artificial, sistemas do jeito que a sua empresa trabalha, automações e painéis de dados.</p>
+          <p class="lead ap-capa__lead">Sites, inteligência artificial, sistemas do jeito que a sua empresa trabalha, automações e painéis de dados.</p>
           <p class="ap-dica"><kbd>←</kbd><kbd>→</kbd> Use as setas do teclado para passar as telas. <kbd>F</kbd> liga a tela cheia.</p>
         </div>
       </div>
@@ -221,13 +232,13 @@ const passos = [
       </div>
     </section>
 
-    <!-- 3 a 6. O QUE FAZEMOS: uma tela por serviço, com a cena da home -->
+    <!-- 3 a 7. O QUE FAZEMOS: uma tela por serviço, com a cena da home -->
     <div class="ap-sheet theme-light" id="servicos" data-tour>
       {servicos.map((s, i) => (
         <section class="ap-slide ap-serv" data-slide aria-labelledby={`ap-serv-${i}`}>
           <div class="container ap-serv__grid">
             <div class="ap-serv__copy" data-reveal>
-              <p class="eyebrow">{s.label} · {i + 1} de 4</p>
+              <p class="eyebrow">{s.label} · {i + 1} de {servicos.length}</p>
               <h2 class="ap-t" id={`ap-serv-${i}`}>{s.title}</h2>
               <p class="ap-serv__text">{s.text}</p>
               <p class="ap-serv__real"><strong>Na prática:</strong> {s.real}</p>
@@ -249,12 +260,12 @@ const passos = [
       ))}
     </div>
 
-    <!-- 7. CLIENTES (o mesmo bloco da home) -->
+    <!-- 8. CLIENTES (o mesmo bloco da home) -->
     <div class="ap-slide ap-slide--comp" data-slide>
       <Clientes />
     </div>
 
-    <!-- 8 a 11. CASES -->
+    <!-- 9 a 12. CASES -->
     <div class="ap-sheet theme-light is-gray" id="cases">
       {cases.map((c) => (
         <section class="ap-slide ap-case" data-slide id={c.id} aria-labelledby={`${c.id}-t`}>
@@ -306,7 +317,7 @@ const passos = [
       </section>
     </div>
 
-    <!-- 12. COMO CONTRATAR -->
+    <!-- 13. COMO CONTRATAR -->
     <section class="ap-slide ap-formas" data-slide id="como-contratar" aria-labelledby="ap-formas-t">
       <div class="container">
         <header class="ap-head" data-reveal>
@@ -329,12 +340,12 @@ const passos = [
       </div>
     </section>
 
-    <!-- 13. COMO TRABALHAMOS (o mesmo bloco da home) -->
+    <!-- 14. COMO TRABALHAMOS (o mesmo bloco da home) -->
     <div class="ap-slide ap-slide--comp" data-slide>
       <Processo />
     </div>
 
-    <!-- 14. PRÓXIMO PASSO -->
+    <!-- 15. PRÓXIMO PASSO -->
     <section class="ap-slide ap-fim" data-slide id="proximo-passo" aria-labelledby="ap-fim-t">
       <div class="container ap-fim__in">
         <img src="/brand/novra-monograma-prata.svg" alt="" width="48" height="60" class="ap-fim__mark" data-reveal />
@@ -424,7 +435,7 @@ const passos = [
   .ap-dor__dor { color: #86868b; }
   .ap-dor__resp { display: block; margin-top: 0.45em; color: var(--fg); }
 
-  /* 3 a 6. serviços */
+  /* 3 a 7. serviços */
   .ap-serv__grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(2rem, 4vw, 4.5rem); align-items: center; }
   .ap-serv__text { margin-top: 1.2rem; font-size: clamp(1.0625rem, 1rem + 0.3vw, 1.25rem); line-height: 1.42; color: var(--fg-2); }
   .ap-serv__real { margin-top: 1.5rem; padding-top: 1.25rem; box-shadow: inset 0 1px 0 var(--line); font-size: 17px; line-height: 1.47; color: var(--fg-body); }
@@ -433,7 +444,7 @@ const passos = [
   .ap-fig__row { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-top: 0.85rem; }
   .ap-fig__row .caption strong { color: var(--fg); font-weight: 600; }
 
-  /* 8 a 11. cases */
+  /* 9 a 12. cases */
   .ap-case__grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(2rem, 5vw, 5.5rem); align-items: start; }
   .ap-case__desafio { margin-top: 0.6rem; font-size: clamp(1.0625rem, 1rem + 0.3vw, 1.25rem); line-height: 1.42; color: var(--fg-body); }
   .ap-case__nota { margin-top: 1.75rem; font-size: 14px; line-height: 1.43; color: var(--fg-2); }
@@ -457,7 +468,7 @@ const passos = [
   .ap-tts__feito { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.5rem 2rem; margin-top: clamp(2rem, 4vh, 3rem); padding-top: 1.5rem; box-shadow: inset 0 1px 0 var(--line); }
   .ap-tts__feito span { font-size: 15px; }
 
-  /* 12. formas de contratar */
+  /* 13. formas de contratar */
   .ap-formas__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin-top: clamp(2rem, 5vh, 3.25rem); }
   .ap-forma { display: flex; flex-direction: column; padding: 1.75rem 1.6rem 1.6rem; border-radius: 18px; background: rgba(255, 255, 255, 0.045); box-shadow: inset 0 0 0 1px var(--line); }
   .ap-forma__t { font-family: var(--font-display); font-size: clamp(1.5rem, 1.3rem + 0.6vw, 1.875rem); font-weight: 400; line-height: 1.1; letter-spacing: -0.015em; }
@@ -468,7 +479,7 @@ const passos = [
   .ap-forma__dl dd { margin-top: 0.25rem; font-size: 15px; line-height: 1.45; color: var(--fg); }
   .ap-formas__nota { margin-top: 1.5rem; }
 
-  /* 14. próximo passo */
+  /* 15. próximo passo */
   .ap-fim__in { display: flex; flex-direction: column; align-items: center; text-align: center; }
   .ap-fim__mark { width: 48px; height: auto; }
   .ap-fim__t { max-width: 16em; margin-top: 1.75rem; font-family: var(--font-display); font-weight: 300; font-size: clamp(2.25rem, 1.4rem + 2.2vw, 3.25rem); line-height: 1.06; letter-spacing: -0.015em; }

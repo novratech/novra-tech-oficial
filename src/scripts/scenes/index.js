@@ -8,6 +8,7 @@
 import gsap from 'gsap';
 import { DrawSVGPlugin } from 'gsap/DrawSVGPlugin';
 import { createLight } from './engine.js';
+import { createSites } from './sites.js';
 import { createIA } from './ia.js';
 import { createSoftware } from './software.js';
 import { createAutomacoes } from './automacoes.js';
@@ -15,7 +16,7 @@ import { createDados } from './dados.js';
 
 gsap.registerPlugin(DrawSVGPlugin);
 
-const FACTORIES = { ia: createIA, software: createSoftware, automacoes: createAutomacoes, dados: createDados };
+const FACTORIES = { sites: createSites, ia: createIA, software: createSoftware, automacoes: createAutomacoes, dados: createDados };
 const reduceMQ = window.matchMedia('(prefers-reduced-motion: reduce)');
 const desktopMQ = window.matchMedia('(min-width: 1069px)');
 const tallMQ = window.matchMedia('(max-width: 734.98px)');
@@ -168,7 +169,7 @@ function init() {
     sync();
   });
 
-  /* ---------- pausa (WCAG 2.2.2): um estado só para as 4 cenas ---------- */
+  /* ---------- pausa (WCAG 2.2.2): um estado só para todas as cenas ---------- */
   // rótulo fixo; o estado vai no aria-pressed (o leitor de tela lê "Pausar as animações, pressionado")
   const buttons = [...tour.querySelectorAll('.sc-pause')];
   const paint = () => buttons.forEach((b) => b.setAttribute('aria-pressed', userPaused ? 'true' : 'false'));

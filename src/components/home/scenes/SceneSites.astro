@@ -1,0 +1,448 @@
+---
+// Cena 0 · Sites e páginas: "Do layout à página no ar".
+// Um layout de linhas e blocos cinza vira página de verdade, bloco por bloco, no computador;
+// a luz leva a mesma página para o celular e ela vai ao ar. Depois cada toque em "Agendar"
+// leva o contato pela luz até o WhatsApp, a IA ou o sistema da empresa.
+// O HTML abaixo é o quadro parado: a página no ar nas duas telas e um contato que acabou de chegar.
+// Posições em u: 16:10 = 1600 x 1000 (w), 4:5 = 800 x 1000 (t).
+interface Props { label: string }
+const { label } = Astro.props;
+
+type Box = number[] | null;
+const pos = (w: Box, t?: Box) =>
+  (w ? `--xw:${w[0]};--yw:${w[1]};--ww:${w[2]};--hw:${w[3]}` : '') + (t ? `;--xt:${t[0]};--yt:${t[1]};--wt:${t[2]};--ht:${t[3]}` : '');
+// só aparece no formato que tem posição
+const only = (w: Box, t: Box) => (!t ? ' only-w' : !w ? ' only-t' : '');
+// contorno de retângulo arredondado como path (o layout se desenha)
+const rr = (b: number[], r: number) => {
+  const [x, y, w, h] = b;
+  return `M${x + r} ${y} H${x + w - r} A${r} ${r} 0 0 1 ${x + w} ${y + r} V${y + h - r} A${r} ${r} 0 0 1 ${x + w - r} ${y + h} H${x + r} A${r} ${r} 0 0 1 ${x} ${y + h - r} V${y + r} A${r} ${r} 0 0 1 ${x + r} ${y} Z`;
+};
+// o "x" de imagem que todo layout tem
+const cross = (b: number[], i: number) => {
+  const [x, y, w, h] = b;
+  return `M${x + i} ${y + i} L${x + w - i} ${y + h - i} M${x + w - i} ${y + i} L${x + i} ${y + h - i}`;
+};
+const dot = (cx: number, cy: number, r: number) => `M${cx - r} ${cy} a${r} ${r} 0 1 0 ${r * 2} 0 a${r} ${r} 0 1 0 ${-r * 2} 0`;
+// caminho em ângulos retos com cantos arredondados (fios e trilhos da luz)
+const ortho = (pts: number[][], r = 16) => {
+  let d = `M${pts[0][0]} ${pts[0][1]}`;
+  for (let i = 1; i < pts.length - 1; i++) {
+    const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], [x2, y2] = pts[i + 1];
+    const l1 = Math.hypot(x1 - x0, y1 - y0), l2 = Math.hypot(x2 - x1, y2 - y1);
+    const k = Math.min(r, l1 / 2, l2 / 2);
+    d += ` L${x1 - ((x1 - x0) / l1) * k} ${y1 - ((y1 - y0) / l1) * k} Q${x1} ${y1} ${x1 + ((x2 - x1) / l2) * k} ${y1 + ((y2 - y1) / l2) * k}`;
+  }
+  const [xe, ye] = pts[pts.length - 1];
+  return `${d} L${xe} ${ye}`;
+};
+
+// peças (16:10 | 4:5). No 4:5 o celular fica na frente do computador.
+const P = {
+  browser: { w: [48, 104, 1000, 620], t: [32, 96, 560, 420] },
+  addr: { w: [338, 117, 420, 38], t: [122, 105, 380, 34] },
+  dNav: { w: [104, 196, 888, 40], t: [68, 166, 352, 34] },
+  dTitle: { w: [104, 296, 500, 136], t: [68, 224, 352, 96] },
+  dSub: { w: [104, 450, 470, 72], t: [68, 330, 352, 66] },
+  dBtn: { w: [104, 566, 200, 64], t: [68, 418, 156, 54] },
+  dBtn2: { w: [320, 566, 220, 64], t: [236, 418, 176, 54] },
+  dImg: { w: [640, 268, 352, 408], t: null },
+  phone: { w: [1148, 104, 404, 848], t: [440, 176, 328, 712] },
+  clock: { w: [1172, 130, 116, 30], t: [458, 196, 100, 26] },
+  icons: { w: [1452, 134, 64, 22], t: [690, 199, 52, 20] },
+  mNav: { w: [1184, 192, 332, 40], t: [474, 246, 260, 34] },
+  mImg: { w: [1184, 252, 332, 262], t: [474, 296, 260, 250] },
+  mTitle: { w: [1184, 540, 332, 100], t: [474, 566, 260, 80] },
+  mSub: { w: [1184, 650, 332, 64], t: null },
+  mBtn: { w: [1184, 744, 332, 64], t: [474, 662, 260, 56] },
+  mBtn2: { w: [1184, 820, 332, 56], t: [474, 730, 260, 50] },
+  tap: { w: [1314, 740, 72, 72], t: [568, 654, 72, 72] },
+  cursor: { w: [202, 596, 30, 42], t: [144, 443, 26, 36] },
+};
+
+// blocos cinza do layout: cada um some quando a sua peça fica pronta
+const SK = [
+  { k: 'addr', w: [338, 123, 420, 26], t: [122, 109, 380, 26] },
+  { k: 'd-nav', w: [104, 200, 32, 32], t: [68, 169, 28, 28], sq: true },
+  { k: 'd-nav', w: [148, 207, 150, 18], t: [106, 175, 130, 16] },
+  { k: 'd-nav', w: [792, 209, 60, 14], t: null },
+  { k: 'd-nav', w: [868, 209, 52, 14], t: null },
+  { k: 'd-nav', w: [936, 209, 56, 14], t: null },
+  { k: 'd-title', w: [104, 310, 470, 48], t: [68, 232, 330, 38] },
+  { k: 'd-title', w: [104, 374, 360, 48], t: [68, 278, 250, 38] },
+  { k: 'd-sub', w: [104, 462, 440, 18], t: [68, 342, 250, 15] },
+  { k: 'd-sub', w: [104, 492, 300, 18], t: null },
+  { k: 'm-bar', w: [1195, 136, 70, 18], t: [480, 201, 56, 16] },
+  { k: 'm-bar', w: [1452, 136, 64, 18], t: [690, 201, 52, 16] },
+  { k: 'm-nav', w: [1184, 196, 32, 32], t: [474, 249, 28, 28], sq: true },
+  { k: 'm-nav', w: [1226, 203, 120, 18], t: [512, 255, 110, 16] },
+  { k: 'm-nav', w: [1478, 205, 38, 16], t: [700, 255, 34, 14] },
+  { k: 'm-title', w: [1184, 550, 310, 38], t: [474, 574, 240, 30] },
+  { k: 'm-title', w: [1184, 598, 230, 38], t: [474, 612, 180, 30] },
+  { k: 'm-sub', w: [1184, 660, 320, 16], t: null },
+  { k: 'm-sub', w: [1184, 686, 220, 16], t: null },
+];
+// contornos do layout (o do celular é cheio: no 4:5 ele cobre o computador que fica atrás)
+const OW = [
+  { k: 'browser', d: rr(P.browser.w, 20) },
+  { k: 'browser', d: 'M48 168 H1048' },
+  { k: 'browser', d: `${dot(82, 136, 7)} ${dot(106, 136, 7)} ${dot(130, 136, 7)}` },
+  { k: 'd-btn', d: rr(P.dBtn.w, 32) },
+  { k: 'd-btn', d: rr(P.dBtn2.w, 32) },
+  { k: 'd-img', d: rr(P.dImg.w, 22) },
+  { k: 'd-img', d: cross(P.dImg.w, 10), x: true },
+  { k: 'phone', d: rr(P.phone.w, 56), fill: true },
+  { k: 'phone', d: rr([1300, 130, 100, 30], 15) },
+  { k: 'm-img', d: rr(P.mImg.w, 20) },
+  { k: 'm-img', d: cross(P.mImg.w, 9), x: true },
+  { k: 'm-btn', d: rr(P.mBtn.w, 32) },
+  { k: 'm-btn', d: rr(P.mBtn2.w, 28) },
+];
+const OT = [
+  { k: 'browser', d: rr(P.browser.t, 18) },
+  { k: 'browser', d: 'M32 148 H592' },
+  { k: 'browser', d: `${dot(58, 122, 6)} ${dot(78, 122, 6)} ${dot(98, 122, 6)}` },
+  { k: 'd-btn', d: rr(P.dBtn.t as number[], 27) },
+  { k: 'd-btn', d: rr(P.dBtn2.t as number[], 27) },
+  { k: 'phone', d: rr(P.phone.t as number[], 46), fill: true },
+  { k: 'phone', d: rr([559, 196, 90, 26], 13) },
+  { k: 'm-img', d: rr(P.mImg.t as number[], 18) },
+  { k: 'm-img', d: cross(P.mImg.t as number[], 8), x: true },
+  { k: 'm-btn', d: rr(P.mBtn.t as number[], 28) },
+  { k: 'm-btn', d: rr(P.mBtn2.t as number[], 25) },
+];
+const TAGS = [
+  { k: 'd-img', text: 'Imagem', w: [640, 456, 352, 32], t: null, c: true },
+  { k: 'd-btn', text: 'Botão', w: [104, 582, 200, 32], t: [68, 431, 156, 28], c: true },
+  { k: 'm-img', text: 'Imagem', w: [1184, 368, 332, 32], t: [474, 407, 260, 28], c: true },
+  { k: 'm-btn', text: 'Botão', w: [1184, 760, 332, 32], t: [474, 676, 260, 28], c: true },
+  { k: 'browser', text: 'Computador', w: [104, 664, 300, 30], t: null },
+  { k: 'phone', text: 'Celular', w: [1184, 884, 300, 30], t: null },
+];
+
+// para onde vai o contato (16:10: cartões embaixo do computador | 4:5: fileiras ao lado do celular)
+const DEST = [
+  { k: 'whats', name: 'WhatsApp', rest: 'Conversa direta', done: 'Carla quer agendar', w: [48, 760, 312, 192], t: [32, 548, 376, 120],
+    icon: '<path d="M12 4.5c4.4 0 8 3 8 6.8s-3.6 6.8-8 6.8c-1 0-2-.15-2.9-.45L5 19.5l1.2-3.4C4.8 14.9 4 13.2 4 11.3 4 7.5 7.6 4.5 12 4.5z"/>' },
+  { k: 'ia', name: 'IA', rest: 'Responde na hora', done: 'Atendendo a Luana', w: [392, 760, 312, 192], t: [32, 684, 376, 120],
+    icon: '<path d="M11 4.5l1.6 4.4L17 10.5l-4.4 1.6L11 16.5l-1.6-4.4L5 10.5l4.4-1.6z"/><path d="M18 14.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/>' },
+  { k: 'sistema', name: 'Sistema', rest: 'Cadastro e agenda', done: 'Pedro cadastrado', w: [736, 760, 312, 192], t: [32, 820, 376, 120],
+    icon: '<rect x="4" y="4.5" width="16" height="15" rx="2.5"/><circle cx="9.5" cy="10.5" r="2"/><path d="M6.8 16c.5-1.6 1.5-2.4 2.7-2.4s2.2.8 2.7 2.4M14.5 9.5h3M14.5 12.5h3"/>' },
+];
+// fios (segmentos que acendem com a luz) e trilhos (o caminho inteiro de cada contato)
+const WW = {
+  desk: 'M204 724 V742', whats: 'M204 742 V760', a: 'M204 742 H548', ia: 'M548 742 V760',
+  b: 'M548 742 H892', sistema: 'M892 742 V760', c: ortho([[892, 742], [1098, 742], [1098, 776], [1148, 776]]),
+};
+const RW = [
+  { k: 'desk:whats', segs: 'desk whats', p: [[204, 598], [204, 772]] },
+  { k: 'desk:ia', segs: 'desk a ia', p: [[204, 598], [204, 742], [548, 742], [548, 772]] },
+  { k: 'desk:sistema', segs: 'desk a b sistema', p: [[204, 598], [204, 742], [892, 742], [892, 772]] },
+  { k: 'phone:whats', segs: 'c b a whats', p: [[1350, 776], [1098, 776], [1098, 742], [204, 742], [204, 772]] },
+  { k: 'phone:ia', segs: 'c b ia', p: [[1350, 776], [1098, 776], [1098, 742], [548, 742], [548, 772]] },
+  { k: 'phone:sistema', segs: 'c sistema', p: [[1350, 776], [1098, 776], [1098, 742], [892, 742], [892, 772]] },
+];
+const WT = {
+  desk: 'M146 516 V532', whatsd: 'M146 532 V548', top: ortho([[146, 532], [424, 532], [424, 608]]),
+  m1: 'M424 608 V690', m2: 'M424 690 V744', whats: 'M424 608 H408', ia: 'M424 744 H408',
+  bot: ortho([[424, 744], [424, 880], [408, 880]]), phone: 'M440 690 H424',
+};
+const RT = [
+  { k: 'desk:whats', segs: 'desk whatsd', p: [[146, 445], [146, 562]] },
+  { k: 'desk:ia', segs: 'desk top m1 m2 ia', p: [[146, 445], [146, 532], [424, 532], [424, 744], [396, 744]] },
+  { k: 'desk:sistema', segs: 'desk top m1 m2 bot', p: [[146, 445], [146, 532], [424, 532], [424, 880], [396, 880]] },
+  { k: 'phone:whats', segs: 'phone m1 whats', p: [[604, 690], [424, 690], [424, 608], [396, 608]] },
+  { k: 'phone:ia', segs: 'phone m2 ia', p: [[604, 690], [424, 690], [424, 744], [396, 744]] },
+  { k: 'phone:sistema', segs: 'phone m2 bot', p: [[604, 690], [424, 690], [424, 880], [396, 880]] },
+];
+// no quadro parado, o caminho do último contato (celular → WhatsApp) fica aceso
+const LIT_W = ['c', 'b', 'a', 'whats'];
+const LIT_T = ['phone', 'm1', 'whats'];
+
+const TITLE = 'Seu horário em poucos toques.';
+const SUB = 'Agende pelo site ou pelo WhatsApp, a qualquer hora.';
+const SUB_T = 'Agende a qualquer hora.';
+const URL = 'suaempresa.com.br';
+---
+<div class="sc sc--si is-paused" data-scene="sites" role="img" aria-label={label}>
+  <div class="sc__pool" style="--px:560;--py:430;--pr:920"></div>
+
+  <svg class="sc__svg sc__svg--w" viewBox="0 0 1600 1000" aria-hidden="true">
+    {Object.entries(WW).map(([k, d]) => <path class={LIT_W.includes(k) ? 'wire is-lit' : 'wire'} data-wire={k} d={d} />)}
+    {RW.map((r) => <path class="si-rail" data-rail={r.k} data-segs={r.segs} d={ortho(r.p, 18)} />)}
+  </svg>
+  <svg class="sc__svg sc__svg--t" viewBox="0 0 800 1000" aria-hidden="true">
+    {Object.entries(WT).map(([k, d]) => <path class={LIT_T.includes(k) ? 'wire is-lit' : 'wire'} data-wire={k} d={d} />)}
+    {RT.map((r) => <path class="si-rail" data-rail={r.k} data-segs={r.segs} d={ortho(r.p, 18)} />)}
+  </svg>
+
+  <div class="sc__ui" aria-hidden="true">
+    <div class="at bar" style={pos([48, 26, 1504, 56], [32, 24, 736, 56])}>
+      <p class="bar__crumb"><span class="tx-label only-w">Sua empresa</span><span class="tx-label sep only-w">›</span><span class="tx-title">Site</span></p>
+      <div class="bar__end">
+        <p class="tx-label si-count only-w"><b class="tnum" data-count>312</b> visitas hoje</p>
+        <p class="live tx-label" data-live><i></i>No ar</p>
+      </div>
+    </div>
+
+    <!-- as telas (o celular fica na frente do computador no 4:5) -->
+    <div class="at glass si-browser" style={pos(P.browser.w, P.browser.t)} data-browser>
+      <div class="si-chrome"><i></i><i></i><i></i></div>
+      <i class="si-page"></i>
+    </div>
+    <div class="at si-phone" style={pos(P.phone.w, P.phone.t)} data-phone>
+      <i class="si-screen"></i><i class="si-island"></i><i class="si-home"></i>
+    </div>
+
+    <!-- layout: só aparece na montagem (o quadro parado já mostra a página pronta) -->
+    <div class="si-plan" data-plan>
+      <i class="si-grid"></i>
+      <svg class="sc__svg sc__svg--w" viewBox="0 0 1600 1000">
+        {OW.map((o) => <path class={o.x ? 'si-x' : o.fill ? 'si-line si-line--fill' : 'si-line'} data-sk={o.k} d={o.d} />)}
+      </svg>
+      <svg class="sc__svg sc__svg--t" viewBox="0 0 800 1000">
+        {OT.map((o) => <path class={o.x ? 'si-x' : o.fill ? 'si-line si-line--fill' : 'si-line'} data-sk={o.k} d={o.d} />)}
+      </svg>
+      {SK.map((s) => <i class={`at si-sk${s.sq ? ' si-sk--sq' : ''}${only(s.w, s.t)}`} style={pos(s.w, s.t)} data-sk={s.k}></i>)}
+      {TAGS.map((g) => <span class={`at si-tag tx-label${g.c ? ' si-tag--c' : ''}${only(g.w, g.t)}`} style={pos(g.w, g.t)} data-sk={g.k}>{g.text}</span>)}
+    </div>
+
+    <!-- computador -->
+    <p class="at si-addr tx-label" style={pos(P.addr.w, P.addr.t)} data-part="addr">
+      <svg viewBox="0 0 24 24" aria-hidden="true" data-lock><rect x="5.5" y="10.5" width="13" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>
+      <span class="si-url" data-url>{URL}</span>
+    </p>
+    <div class="at si-nav" style={pos(P.dNav.w, P.dNav.t)} data-part="d-nav">
+      <i class="si-mark"></i><span class="si-name">Sua empresa</span>
+      <span class="si-links only-w"><span>Serviços</span><span>Sobre</span><span>Contato</span></span>
+    </div>
+    <p class="at si-title" style={pos(P.dTitle.w, P.dTitle.t)} data-part="d-title" data-words={TITLE}>{TITLE}</p>
+    <p class="at si-sub only-w" style={pos(P.dSub.w)} data-part="d-sub">{SUB}</p>
+    <p class="at si-sub only-t" style={pos(null, P.dSub.t)} data-part="d-sub">{SUB_T}</p>
+    <span class="at si-btn" style={pos(P.dBtn.w, P.dBtn.t)} data-part="d-btn">Agendar</span>
+    <span class="at si-btn si-btn--ghost" style={pos(P.dBtn2.w, P.dBtn2.t)} data-part="d-btn2">Ver serviços</span>
+    <i class="at si-img only-w" style={pos(P.dImg.w)} data-part="d-img"></i>
+
+    <!-- celular -->
+    <p class="at si-clock" style={pos(P.clock.w, P.clock.t)} data-part="m-bar"><span class="tnum" data-clock>23:47</span></p>
+    <span class="at si-icons" style={pos(P.icons.w, P.icons.t)} data-part="m-bar">
+      <svg viewBox="0 0 34 12" aria-hidden="true"><path d="M1 10.5h2.2V8H1zM5.2 10.5h2.2V6.2H5.2zM9.4 10.5h2.2V4.2H9.4zM13.6 10.5h2.2V2h-2.2z" fill="currentColor"/><rect x="19.5" y="1.5" width="12" height="9" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.1" opacity=".55"/><rect x="21" y="3" width="7.6" height="6" rx="1.3" fill="currentColor"/><path d="M33 4.6v2.8" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" opacity=".55"/></svg>
+    </span>
+    <div class="at si-nav si-nav--m" style={pos(P.mNav.w, P.mNav.t)} data-part="m-nav">
+      <i class="si-mark"></i><span class="si-name">Sua empresa</span>
+      <svg class="si-burger" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14M5 12h14M5 16h14"/></svg>
+    </div>
+    <i class="at si-img si-img--m" style={pos(P.mImg.w, P.mImg.t)} data-part="m-img"></i>
+    <p class="at si-title si-title--m" style={pos(P.mTitle.w, P.mTitle.t)} data-part="m-title" data-words={TITLE}>{TITLE}</p>
+    <p class="at si-sub si-sub--m only-w" style={pos(P.mSub.w)} data-part="m-sub">{SUB}</p>
+    <span class="at si-btn" style={pos(P.mBtn.w, P.mBtn.t)} data-part="m-btn">Agendar</span>
+    <span class="at si-btn si-btn--ghost" style={pos(P.mBtn2.w, P.mBtn2.t)} data-part="m-btn2">Ver serviços</span>
+
+    <!-- quem visita: o toque no celular e o cursor no computador -->
+    <i class="at si-tap" style={pos(P.tap.w, P.tap.t)} data-tap></i>
+    <i class="at si-cursor" style={pos(P.cursor.w, P.cursor.t)} data-cursor>
+      <svg viewBox="0 0 24 34" aria-hidden="true"><path d="M2 2v25.5l6.6-6.1 4.6 10.6 4.1-1.8-4.5-10.4h9z"/></svg>
+    </i>
+
+    <!-- para onde vai o contato -->
+    {DEST.map((d) => (
+      <div class={`at glass si-dest${d.k === 'whats' ? ' is-lit' : ''}`} style={pos(d.w, d.t)} data-dest={d.k}>
+        <i class="lb-glow"></i>
+        <svg class="si-dest__icon" viewBox="0 0 24 24" aria-hidden="true" set:html={d.icon} />
+        <span class="si-dest__txt">
+          <b class="si-dest__name tx-title">{d.name}</b>
+          <span class="si-dest__status tx-label">
+            <span class="si-dest__rest">{d.rest}</span>
+            <span class="si-dest__done tx-hi" data-done>{d.done}</span>
+          </span>
+        </span>
+      </div>
+    ))}
+  </div>
+
+  <canvas class="sc__light" width="0" height="0" aria-hidden="true"></canvas>
+</div>
+
+<style is:global>
+  .sc--si { --ch: 64; }
+  .sc--si .si-rail { fill: none; stroke: none; }
+
+  /* ---------- layout: linhas, blocos cinza e etiquetas (só na montagem) ---------- */
+  .sc--si .si-plan { position: absolute; inset: 0; visibility: hidden; }
+  .sc--si .si-grid {
+    position: absolute; inset: 0;
+    background-image: radial-gradient(circle, rgba(127, 212, 255, 0.35) 1px, transparent 1.4px);
+    background-size: calc(32 * var(--u)) calc(32 * var(--u));
+    opacity: 0.12;
+    -webkit-mask-image: radial-gradient(ellipse 70% 70% at 50% 50%, #000 40%, transparent 100%);
+    mask-image: radial-gradient(ellipse 70% 70% at 50% 50%, #000 40%, transparent 100%);
+  }
+  .sc--si .si-line { fill: none; stroke: rgba(127, 212, 255, 0.7); stroke-width: 2; }
+  .sc--si .si-line--fill { fill: var(--s-bg); }
+  .sc--si .si-x { fill: none; stroke: rgba(127, 212, 255, 0.28); stroke-width: 1.4; }
+  .sc--si .si-sk { border-radius: 999px; background: rgba(255, 255, 255, 0.1); }
+  .sc--si .si-sk--sq { border-radius: calc(9 * var(--u)); }
+  .sc--si .si-tag { display: flex; align-items: center; color: #8fdbff; letter-spacing: 0.01em; white-space: nowrap; }
+  .sc--si .si-tag--c { justify-content: center; }
+
+  /* ---------- computador ---------- */
+  .sc--si .si-browser { overflow: hidden; }
+  .sc--si .si-chrome {
+    height: calc(var(--ch) * var(--u));
+    display: flex; align-items: center; gap: calc(10 * var(--u));
+    padding: 0 calc(27 * var(--u));
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  }
+  .sc--si .si-chrome i { width: calc(14 * var(--u)); height: calc(14 * var(--u)); border-radius: 50%; background: rgba(255, 255, 255, 0.16); }
+  .sc--si .si-page {
+    position: absolute; left: 0; right: 0; bottom: 0; top: calc(var(--ch) * var(--u));
+    background: radial-gradient(ellipse 60% 75% at 80% 50%, rgba(46, 107, 255, 0.12), rgba(46, 107, 255, 0) 70%), rgba(3, 6, 14, 0.5);
+  }
+  .sc--si .si-addr {
+    display: flex; align-items: center; justify-content: center; gap: calc(10 * var(--u));
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.06);
+    white-space: nowrap;
+  }
+  .sc--si .si-addr svg { width: calc(22 * var(--u)); height: calc(22 * var(--u)); flex-shrink: 0; fill: none; stroke: var(--s-text-2); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .sc--si .si-url { color: var(--s-text); }
+
+  .sc--si .si-nav { display: flex; align-items: center; gap: calc(14 * var(--u)); white-space: nowrap; }
+  .sc--si .si-mark {
+    position: relative; flex-shrink: 0;
+    width: calc(32 * var(--u)); height: calc(32 * var(--u));
+    border-radius: calc(9 * var(--u));
+    background: linear-gradient(140deg, #7fd4ff, #2e6bff);
+  }
+  .sc--si .si-mark::after { content: ""; position: absolute; inset: 31%; border-radius: 50%; background: #fff; }
+  /* a página dentro das telas é uma foto de página: o texto dela pode ficar menor que os rótulos da cena */
+  .sc--si .si-name { font-size: max(9px, calc(24 * var(--u))); font-weight: 600; letter-spacing: -0.01em; color: var(--s-text); }
+  .sc--si .si-links { margin-left: auto; display: flex; gap: calc(34 * var(--u)); font-size: max(9px, calc(22 * var(--u))); font-weight: 500; color: var(--s-text-2); }
+  .sc--si .si-burger { margin-left: auto; width: calc(36 * var(--u)); height: calc(36 * var(--u)); fill: none; stroke: var(--s-text); stroke-width: 1.8; stroke-linecap: round; }
+
+  .sc--si .si-title { font-size: calc(60 * var(--u)); font-weight: 600; line-height: 1.04; letter-spacing: -0.025em; color: var(--s-text); }
+  .sc--si .si-title--m { font-size: calc(42 * var(--u)); line-height: 1.06; }
+  .sc--si .si-sub { font-size: max(9px, calc(26 * var(--u))); line-height: 1.38; color: var(--s-text-2); }
+  .sc--si .si-sub--m { font-size: max(9px, calc(22 * var(--u))); }
+  .sc--si .si-btn {
+    display: grid; place-items: center;
+    border-radius: 999px;
+    background: var(--s-act);
+    color: #fff;
+    font-size: max(9px, calc(24 * var(--u))); font-weight: 600;
+    white-space: nowrap;
+    box-shadow: 0 calc(10 * var(--u)) calc(30 * var(--u)) rgba(42, 100, 246, 0.35);
+  }
+  .sc--si .si-btn--ghost { background: rgba(255, 255, 255, 0.08); color: var(--s-text); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1); }
+
+  /* a "foto" da página: uma esfera de luz num fundo azul profundo, que respira devagar */
+  .sc--si .si-img {
+    overflow: hidden;
+    border-radius: calc(24 * var(--u));
+    background:
+      radial-gradient(ellipse 34% 7% at 50% 81%, rgba(127, 212, 255, 0.3), rgba(127, 212, 255, 0) 70%),
+      radial-gradient(circle calc(78 * var(--u)) at 50% 47%, #ffffff 0%, #d9f3ff 16%, #7fd4ff 38%, #2e6bff 72%, rgba(46, 107, 255, 0) 100%),
+      radial-gradient(circle calc(250 * var(--u)) at 50% 47%, rgba(0, 168, 255, 0.34), rgba(0, 168, 255, 0) 70%),
+      linear-gradient(180deg, #0b1838 0%, #07102a 62%, #050a1a 100%);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  }
+  .sc--si .si-img::after {
+    content: ""; position: absolute; inset: -30%;
+    background: radial-gradient(circle at 34% 34%, rgba(127, 212, 255, 0.16), rgba(127, 212, 255, 0) 38%);
+    animation: si-drift 9s ease-in-out infinite alternate;
+  }
+  .sc--si .si-img--m {
+    background:
+      radial-gradient(ellipse 34% 7% at 50% 82%, rgba(127, 212, 255, 0.3), rgba(127, 212, 255, 0) 70%),
+      radial-gradient(circle calc(58 * var(--u)) at 50% 46%, #ffffff 0%, #d9f3ff 16%, #7fd4ff 38%, #2e6bff 72%, rgba(46, 107, 255, 0) 100%),
+      radial-gradient(circle calc(190 * var(--u)) at 50% 46%, rgba(0, 168, 255, 0.34), rgba(0, 168, 255, 0) 70%),
+      linear-gradient(180deg, #0b1838 0%, #07102a 62%, #050a1a 100%);
+  }
+  @keyframes si-drift { to { transform: translate(16%, 9%); } }
+
+  /* ---------- celular ---------- */
+  .sc--si .si-phone {
+    border-radius: calc(56 * var(--u));
+    background: #07090f;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16), 0 calc(30 * var(--u)) calc(80 * var(--u)) rgba(0, 0, 0, 0.55);
+  }
+  .sc--si .si-screen {
+    position: absolute; inset: calc(12 * var(--u));
+    border-radius: calc(44 * var(--u));
+    background: radial-gradient(ellipse 100% 55% at 50% 28%, rgba(46, 107, 255, 0.14), rgba(46, 107, 255, 0) 70%), #04070d;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+  }
+  .sc--si .si-island { position: absolute; top: calc(26 * var(--u)); left: 50%; width: calc(100 * var(--u)); height: calc(30 * var(--u)); translate: -50% 0; border-radius: 999px; background: #000; }
+  .sc--si .si-home { position: absolute; bottom: calc(22 * var(--u)); left: 50%; width: calc(120 * var(--u)); height: calc(6 * var(--u)); translate: -50% 0; border-radius: 99px; background: rgba(255, 255, 255, 0.35); }
+  .sc--si .si-clock { display: flex; align-items: center; justify-content: center; font-size: max(9px, calc(22 * var(--u))); font-weight: 600; color: var(--s-text); }
+  .sc--si .si-icons { display: flex; align-items: center; justify-content: flex-end; color: var(--s-text); }
+  .sc--si .si-icons svg { height: 100%; width: auto; }
+
+  /* ---------- quem visita ---------- */
+  .sc--si .si-tap {
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0.2) 55%, rgba(255, 255, 255, 0) 72%);
+    box-shadow: 0 0 0 max(1px, calc(2 * var(--u))) rgba(255, 255, 255, 0.55);
+    opacity: 0;
+  }
+  .sc--si .si-cursor { opacity: 0; translate: calc(var(--dx, 0) * var(--u)) calc(var(--dy, 0) * var(--u)); transform-origin: 0 0; }
+  .sc--si .si-cursor svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  .sc--si .si-cursor path { fill: #fff; stroke: #000; stroke-width: 1.6; stroke-linejoin: round; }
+
+  /* ---------- para onde vai o contato ---------- */
+  .sc--si .si-dest {
+    display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: center;
+    column-gap: calc(16 * var(--u)); row-gap: calc(12 * var(--u));
+    padding: 0 calc(28 * var(--u));
+    --r: 22;
+    transition: box-shadow 1.2s var(--ease-out);
+  }
+  .sc--si .si-dest__txt { display: contents; }
+  .sc--si .si-dest__icon {
+    grid-column: 1; grid-row: 1; align-self: center;
+    width: calc(40 * var(--u)); height: calc(40 * var(--u));
+    fill: none; stroke: var(--s-text-2); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round;
+    transition: stroke 0.6s var(--ease-out);
+  }
+  .sc--si .si-dest__name { grid-column: 2; grid-row: 1; align-self: center; white-space: nowrap; }
+  .sc--si .si-dest__status { grid-column: 1 / -1; grid-row: 2; display: grid; min-width: 0; }
+  .sc--si .si-dest__status > span { grid-area: 1 / 1; transition: opacity 0.35s var(--ease-out), transform 0.35s var(--ease-out); }
+  .sc--si .si-dest__done { opacity: 0; transform: translateY(0.4em); }
+  .sc--si .si-dest.is-lit .si-dest__rest { opacity: 0; transform: translateY(-0.4em); }
+  .sc--si .si-dest.is-lit .si-dest__done { opacity: 1; transform: none; }
+  .sc--si .si-dest.is-lit .si-dest__icon { stroke: #fff; }
+  .sc--si .si-dest.is-lit > .lb-glow { opacity: 0.85; }
+  .sc--si .si-dest.is-lit { box-shadow: inset 0 0 0 1px rgba(0, 168, 255, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.16); transition-duration: 0.3s; }
+
+  .sc--si .si-count b { color: var(--s-text); font-weight: 600; }
+
+  @media (max-width: 734.98px) {
+    .sc--si { --ch: 52; }
+    .sc--si .si-chrome { gap: calc(8 * var(--u)); padding: 0 calc(20 * var(--u)); }
+    .sc--si .si-chrome i { width: calc(12 * var(--u)); height: calc(12 * var(--u)); }
+    .sc--si .si-addr svg { width: calc(20 * var(--u)); height: calc(20 * var(--u)); }
+    .sc--si .si-mark { width: calc(28 * var(--u)); height: calc(28 * var(--u)); border-radius: calc(8 * var(--u)); }
+    .sc--si .si-burger { width: calc(32 * var(--u)); height: calc(32 * var(--u)); }
+    .sc--si .si-title { font-size: calc(40 * var(--u)); }
+    .sc--si .si-title--m { font-size: calc(32 * var(--u)); }
+    .sc--si .si-sub { font-size: max(9px, calc(22 * var(--u))); }
+    .sc--si .si-img { border-radius: calc(18 * var(--u)); }
+    .sc--si .si-img--m {
+      background:
+        radial-gradient(ellipse 34% 7% at 50% 82%, rgba(127, 212, 255, 0.3), rgba(127, 212, 255, 0) 70%),
+        radial-gradient(circle calc(52 * var(--u)) at 50% 46%, #ffffff 0%, #d9f3ff 16%, #7fd4ff 38%, #2e6bff 72%, rgba(46, 107, 255, 0) 100%),
+        radial-gradient(circle calc(170 * var(--u)) at 50% 46%, rgba(0, 168, 255, 0.34), rgba(0, 168, 255, 0) 70%),
+        linear-gradient(180deg, #0b1838 0%, #07102a 62%, #050a1a 100%);
+    }
+    .sc--si .si-phone { border-radius: calc(46 * var(--u)); }
+    .sc--si .si-screen { inset: calc(10 * var(--u)); border-radius: calc(36 * var(--u)); }
+    .sc--si .si-island { top: calc(20 * var(--u)); width: calc(90 * var(--u)); height: calc(26 * var(--u)); }
+    .sc--si .si-home { bottom: calc(16 * var(--u)); width: calc(80 * var(--u)); height: calc(5 * var(--u)); }
+    .sc--si .si-dest { column-gap: calc(14 * var(--u)); row-gap: calc(4 * var(--u)); padding: 0 calc(18 * var(--u)); }
+    .sc--si .si-dest__icon { grid-row: 1 / 3; width: calc(36 * var(--u)); height: calc(36 * var(--u)); }
+    .sc--si .si-dest__name { align-self: end; }
+    /* uma linha só: no celular de 320 px a fileira não tem altura para duas */
+    .sc--si .si-dest .si-dest__status { grid-column: 2; font-size: max(10px, calc(var(--fs-label) * var(--u))); }
+    .sc--si .si-dest__status > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  }
+</style>
